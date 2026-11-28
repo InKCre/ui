@@ -62,7 +62,7 @@
 - None.
 
 - Types exported from the package root: `JsonEditorValidation`
-- Story variants: `Basic`, `JSON Schema`, `In popup`, `Validated save and isolated editors`
+- Story variants: `Basic`, `JSON Schema`, `In popup`, `Validated save and isolated editors`, `Schema completion`
 
 ### API type definitions
 

@@ -8,4 +8,6 @@ validation 事件传出 JsonEditorValidation，包含对应 text、status、vali
 
 Story 的“Validated save and isolated editors”演示两个 schema 并存，以及如何在无效输入期间禁用保存。label 为编辑区提供名称，error 和诊断关联到 aria-describedby。JSON Schema 编辑需要包声明的 CodeMirror 和语言服务依赖。
 
+Story 的“Schema completion”可用 Ctrl+Space 打开建议，再按 Enter 接受。在空对象中接受 `count` 会插入 `"count": 0` 并选中默认值。将内容改为 `{"cou"}` 后，在 `cou` 末尾接受同一建议，编辑器会替换整个属性名。字符串枚举和数组元素也按 schema 插入，例如将 `{"mode":"fa","flags":["de"]}` 中的值补全为 `"fast"` 和 `"debug"`。
+
 编辑器文本读取 label-lg 角色和系统 mono 家族，避免入口不同导致字体被覆盖。第三方编辑器内部布局与语法主题仍由 CodeMirror 管理。
