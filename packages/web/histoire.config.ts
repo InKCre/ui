@@ -3,7 +3,6 @@ import { HstVue } from "@histoire/plugin-vue";
 import { resolve } from "path";
 export default defineConfig({
   plugins: [HstVue()],
-  viteIgnorePlugins: ["vite:dts"],
   setupFile: "./stories/histoire.setup.ts",
   storyMatch: ["stories/**/*.story.vue"],
   storyIgnored: ["**/node_modules/**", "**/dist/**", "**/.histoire/**"],
