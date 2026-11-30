@@ -10,7 +10,7 @@
 - [UI Web Agent Skill generation](../scripts/build-agent-skills.md)
 - [仓库开发约定](../AGENTS.md)与[组件维护指南](../packages/web/src/components/AGENTS.md)
 - [Token 源与维护入口](../tokens/tokens.md)、[Token 生成说明](../scripts/build-tokens.md)
-- [UI 基础能力工作包](../tasks/ui-foundations/packet.md)：当前任务的分组、决策和证据
+- [UI 2.0 交付与消费者验收记录](https://github.com/InKCre/ui/tree/9b7b4b06/tasks/ui-foundations)（历史证据）
 
 Public component and styling facts are owned by source, package exports,
 generated declarations, stories, and the package consumer skill. Delivery
