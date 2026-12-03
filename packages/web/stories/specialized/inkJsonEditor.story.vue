@@ -41,6 +41,15 @@ const secondSchema = {
   properties: { name: { type: "string" } },
   required: ["name"],
 };
+const completionDraft = ref("{}");
+const completionSchema = {
+  type: "object",
+  properties: {
+    count: { type: "integer" },
+    mode: { type: "string", enum: ["fast", "safe"] },
+    flags: { type: "array", items: { type: "string", enum: ["debug", "trace"] } },
+  },
+};
 const firstDraft = ref('{"count":0}');
 const secondDraft = ref('{"name":"existing"}');
 const result = ref<JsonEditorValidation>();
@@ -84,6 +93,9 @@ function saveDraft() {
         @click="saveDraft"
       />
       <p>状态：{{ result?.status }}；已保存：{{ saved }}</p>
+    </Variant>
+    <Variant title="Schema completion">
+      <InkJsonEditor v-model="completionDraft" label="补全配置" :schema="completionSchema" />
     </Variant>
   </Story>
 </template>

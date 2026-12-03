@@ -13,6 +13,7 @@ import {
   SCHEMA_RESOLVE_ERROR,
   type JsonEditorValidation,
 } from "./jsonSchemaService";
+import { jsonSchemaCompletion } from "./jsonSchemaCompletion";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { TextDocument } from "vscode-languageserver-textdocument";
 
@@ -121,6 +122,7 @@ const completion = autocompletion({
   override: [
     async (context) => {
       if (!props.schema) return null;
+      context.addEventListener("abort", () => {}, { onDocChange: true });
       const currentService = service;
       const doc = TextDocument.create(
         `inkcre://document/${controlId.value}.json`,
@@ -134,16 +136,8 @@ const completion = autocompletion({
           doc.positionAt(context.pos),
           currentService.parseJSONDocument(doc),
         );
-        if (currentService !== service || context.aborted) return null;
-        return {
-          from: context.pos,
-          options:
-            result?.items.map((item) => ({
-              label: item.label,
-              detail: item.detail,
-              type: item.kind === 10 ? "property" : "value",
-            })) ?? [],
-        };
+        if (!result || currentService !== service || context.aborted) return null;
+        return jsonSchemaCompletion(doc, context.pos, result.items);
       } catch (error) {
         emit("error", error);
         return null;
