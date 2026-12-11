@@ -7,10 +7,8 @@ import { inkDoubleCheckProps, inkDoubleCheckEmits } from "./inkDoubleCheck";
 const props = defineProps(inkDoubleCheckProps);
 const emit = defineEmits(inkDoubleCheckEmits);
 
-// --- data ---
 const popupOpen = ref(false);
 
-// --- methods ---
 const onSlotClick = (event: Event) => {
   event.preventDefault();
   event.stopPropagation();

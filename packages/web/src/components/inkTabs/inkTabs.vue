@@ -5,7 +5,6 @@ import { inkTabsEmits, inkTabsProps } from "./inkTabs";
 const props = defineProps(inkTabsProps);
 const emit = defineEmits(inkTabsEmits);
 
-// Generate unique IDs for tabs
 const baseId = useId();
 function getTabId(value: string): string {
   return `${baseId}-tab-${value}`;
@@ -36,7 +35,6 @@ function onKeydown(event: KeyboardEvent, index: number) {
   tabs?.[next]?.click();
 }
 
-// Expose methods for parent components to associate tabpanels
 defineExpose({
   getTabId,
   getPanelId,

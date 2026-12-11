@@ -2,7 +2,6 @@ import type { PropType } from "vue";
 import { makeStringProp, makeBooleanProp } from "../../utils/vue-props";
 import { formControlCommonProps } from "../inkForm/inkForm";
 
-// --- Types ---
 export interface DropdownOption {
   label: string;
   value: string | number;
@@ -12,7 +11,6 @@ export interface DropdownOption {
 
 export type DropdownOptionsSource = DropdownOption[];
 
-// --- Props ---
 export const inkDropdownProps = {
   ...formControlCommonProps,
   options: {
@@ -30,7 +28,6 @@ export const inkDropdownProps = {
   enableStepping: makeBooleanProp(false),
 } as const;
 
-// --- Emits ---
 export const inkDropdownEmits = {
   "update:modelValue": (_value: DropdownOption["value"]) => true,
   error: (_error: unknown) => true,

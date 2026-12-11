@@ -5,7 +5,6 @@ import InkAutoForm from "../../src/components/inkAutoForm/inkAutoForm.vue";
 import InkButton from "../../src/components/inkButton/inkButton.vue";
 import type { JSONSchema } from "../../src/components/inkAutoForm/inkAutoForm";
 
-// Schema for basic text fields
 const basicTextSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -36,7 +35,6 @@ const basicFormData = ref({
   age: undefined,
 });
 
-// Schema with textarea
 const textareaSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -53,7 +51,6 @@ const textareaFormData = ref({
   bio: "",
 });
 
-// Schema with boolean switch
 const switchSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -75,7 +72,6 @@ const switchFormData = ref({
   newsletter: false,
 });
 
-// Schema with dropdown (enum)
 const dropdownSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -99,7 +95,6 @@ const dropdownFormData = ref({
   role: "User",
 });
 
-// Schema with date/time pickers
 const dateTimeSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -127,7 +122,6 @@ const dateTimeFormData = ref({
   eventDateTime: "",
 });
 
-// Schema with default values
 const defaultValuesSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -152,7 +146,6 @@ const defaultValuesSchema: JSONSchema = {
 
 const defaultValuesFormData = ref({});
 
-// Schema with validation errors
 const validationSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -178,19 +171,17 @@ const validationSchema: JSONSchema = {
 };
 
 const validationFormData = ref({
-  username: "ab", // Too short
-  password: "123", // Too short
-  age: 15, // Below minimum
+  username: "ab",
+  password: "123",
+  age: 15,
 });
 
-// Invalid schema (non-object)
 const invalidSchema: any = {
   type: "string",
 };
 
 const invalidFormData = ref({});
 
-// Complex form with mixed fields
 const complexSchema: JSONSchema = {
   type: "object",
   properties: {
@@ -278,37 +269,31 @@ const nestedDisabled = ref(false);
 
 <template>
   <Story title="Forms/AutoForm" :layout="{ type: 'single', iframe: false }">
-    <!-- [Canonical] Basic Text Fields -->
     <Variant title="Text Fields with Validation">
       <InkAutoForm :schema="basicTextSchema" v-model:form-data="basicFormData" layout="col" />
       <pre class="story-debug">{{ basicFormData }}</pre>
     </Variant>
 
-    <!-- [Canonical] Textarea -->
     <Variant title="Textarea (Long Text)">
       <InkAutoForm :schema="textareaSchema" v-model:form-data="textareaFormData" layout="col" />
       <pre class="story-debug">{{ textareaFormData }}</pre>
     </Variant>
 
-    <!-- [Canonical] Boolean Switches -->
     <Variant title="Boolean Switches">
       <InkAutoForm :schema="switchSchema" v-model:form-data="switchFormData" layout="col" />
       <pre class="story-debug">{{ switchFormData }}</pre>
     </Variant>
 
-    <!-- [Canonical] Dropdowns (Enum) -->
     <Variant title="Dropdown (Enum Values)">
       <InkAutoForm :schema="dropdownSchema" v-model:form-data="dropdownFormData" layout="col" />
       <pre class="story-debug">{{ dropdownFormData }}</pre>
     </Variant>
 
-    <!-- [Canonical] Date/Time Pickers -->
     <Variant title="Date and Time Pickers">
       <InkAutoForm :schema="dateTimeSchema" v-model:form-data="dateTimeFormData" layout="col" />
       <pre class="story-debug">{{ dateTimeFormData }}</pre>
     </Variant>
 
-    <!-- [State] Default Values -->
     <Variant title="Default Values from Schema">
       <InkAutoForm
         :schema="defaultValuesSchema"
@@ -318,29 +303,24 @@ const nestedDisabled = ref(false);
       <pre class="story-debug">{{ defaultValuesFormData }}</pre>
     </Variant>
 
-    <!-- [State] Validation Errors -->
     <Variant title="Validation Errors">
       <InkAutoForm :schema="validationSchema" v-model:form-data="validationFormData" layout="col" />
       <pre class="story-debug">{{ validationFormData }}</pre>
     </Variant>
 
-    <!-- [Invalid] Invalid Schema -->
     <Variant title="Invalid Schema Handling">
       <InkAutoForm :schema="invalidSchema" v-model:form-data="invalidFormData" layout="col" />
     </Variant>
 
-    <!-- [Edge] Complex Mixed Form -->
     <Variant title="Complex Form (Mixed Field Types)">
       <InkAutoForm :schema="complexSchema" v-model:form-data="complexFormData" layout="col" />
       <pre class="story-debug">{{ complexFormData }}</pre>
     </Variant>
 
-    <!-- [Edge] Inline Layout -->
     <Variant title="Inline Layout">
       <InkAutoForm :schema="basicTextSchema" :form-data="{}" layout="inline" />
     </Variant>
 
-    <!-- [Edge] Row Layout -->
     <Variant title="Row Layout">
       <InkAutoForm :schema="basicTextSchema" :form-data="{}" layout="row" />
     </Variant>

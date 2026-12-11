@@ -5,7 +5,6 @@ Requires Python 3.10+, Pillow and Inkscape 1.4+. No network access is used.
 from pathlib import Path
 import argparse, concurrent.futures, hashlib, json, shutil, subprocess
 import xml.etree.ElementTree as ET
-# Raster tooling is loaded only for explicit full regeneration.
 
 ROOT = Path(__file__).resolve().parent
 SIZES = (16,20,24,32,48,64,128,256,512,1024)
@@ -163,8 +162,6 @@ def qa(records):
                 assert a.getextrema()==(0,255),p
                 assert image.getpixel((0,0))[3]==0,p
                 bbox=a.getbbox(); assert bbox and bbox[0]>0 and bbox[1]>0 and bbox[2]<image.width and bbox[3]<image.height,p
-                # Counter probes must remain mostly transparent. At 20px/1x a
-                # subpixel counter has antialias coverage, not an opaque fill.
                 s=r['pixel_size']; vb=32 if r['geometry']=='optical-32' else 256
                 x,y=(6,13) if vb==32 else (64,114)
                 alpha=image.getpixel((int(x*s/vb),int(y*s/vb)))[3]

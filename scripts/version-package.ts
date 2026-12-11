@@ -96,7 +96,6 @@ export function versionPackage(
   run: (args: string[]) => void = (args) =>
     execFileSync("pnpm", args, { cwd: root, stdio: "inherit" }),
 ): void {
-  // Recover an interrupted archive before Changesets can consume another release's input.
   archiveMigration(root);
   run(["exec", "changeset", "version"]);
   archiveMigration(root);

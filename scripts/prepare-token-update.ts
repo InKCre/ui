@@ -69,7 +69,6 @@ function mergeValues(source: Record<string, unknown>, payload: unknown, path = "
     if (incoming.description != null && incoming.description !== current.description) {
       throw new Error(`Repository-owned description conflicts at ${name}`);
     }
-    // Metadata and omitted roles stay under repository ownership.
     current.value = incoming.value;
   }
 }
@@ -138,7 +137,6 @@ export function prepareTokenUpdate(
     try {
       for (const [path, content] of writes) {
         mkdirSync(dirname(path), { recursive: true });
-        // Claim new files before recording them; an exclusive-open failure owns nothing to undo.
         const descriptor = openSync(path, previous.get(path) === null ? "wx" : "w");
         written.push(path);
         try {
@@ -273,7 +271,6 @@ function runFixture(): void {
       assert.equal(existsSync(resolve(temporaryRoot, ".changeset/figma-invalid-1.md")), false);
     }
     const cycle = structuredClone(source);
-    // 构造闭环的两端，避免依赖当前正文恰好引用哪一级中性色。
     cycle.sys.light.color.text.base.value = "{ref.color.neutral.2}";
     cycle.ref.color.neutral["2"].value = "{sys.light.color.text.base}";
     const cycleRoot = resolve(temporaryRoot, "cycle");

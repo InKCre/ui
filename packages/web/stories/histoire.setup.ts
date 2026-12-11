@@ -24,7 +24,6 @@ export const setupVue3 = defineSetupVue3(({ app }) => {
     currentName: { value: "Dashboard" },
   });
 
-  // Provide vue-i18n for Histoire
   app.use(i18n);
 
   app.provide(INK_I18N_KEY, {

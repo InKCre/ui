@@ -36,7 +36,6 @@ export function verifyLogoPack(root: string) {
   return { files };
 }
 
-/** Publishing checks committed resources; it never installs a renderer. */
 export function verifyLogoInputs(root: string) {
   const manifest = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8"));
   const paths = [

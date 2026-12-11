@@ -20,7 +20,6 @@ current generated API facts used to implement them.
 <script setup lang="ts">
 import { ref } from "vue";
 import { InkForm, InkInput, InkButton } from "@inkcre/ui-web";
-// 宿主提供实际持久化函数，失败时 reject。
 const props = defineProps<{ save: (name: string) => Promise<void> }>();
 const name = ref(""),
   error = ref(""),

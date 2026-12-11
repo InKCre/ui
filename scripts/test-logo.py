@@ -86,7 +86,6 @@ class LogoContracts(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'npm release tag'):
                     release.publish('2.6.0')
                 original_run('git', 'tag', '@inkcre/ui-web@2.6.0')
-                # A later main commit must never leak into the released ZIP or Swift tag.
                 (assets/'mark').write_bytes(b'future')
                 original_run('git', 'add', '.')
                 original_run('git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',

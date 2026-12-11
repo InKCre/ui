@@ -25,7 +25,6 @@ export function ensureAsset(
 }
 
 async function download(url: string): Promise<Buffer> {
-  // This intentionally sends no GitHub credential: consumers must be able to do the same.
   const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   assert.ok(response.ok, `Anonymous download failed: ${response.status} ${url}`);
   return Buffer.from(await response.arrayBuffer());
@@ -75,7 +74,6 @@ async function main(): Promise<void> {
     const existing = asset ? await download(url) : undefined;
     ensureAsset(original, existing, () => {
       if (mode !== "--publish") return;
-      // Never clobber: concurrent or conflicting publication must stop for inspection.
       execFileSync("gh", ["release", "upload", tag, tarball, "--repo", repository], {
         stdio: "inherit",
       });

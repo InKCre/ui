@@ -235,7 +235,6 @@ const [DefineDropdown, ReuseDropdown] = createReusableTemplate();
         @click="loadOptions(true)"
       />
       <div v-if="showOptions" class="ink-dropdown__options">
-        <!-- Keep focus inside until the label click focuses its input. -->
         <label
           class="ink-dropdown__search"
           @mousedown="(event) => event.target !== searchInput && event.preventDefault()"

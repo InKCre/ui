@@ -33,7 +33,6 @@ const displayValue = computed(() => {
   if (props.type === "time") return date.toLocaleTimeString();
   return date.toLocaleString();
 });
-// Reopening or replacing the external value starts a fresh draft. Cancel never commits it.
 watch(
   [showPopup, () => props.modelValue, () => props.minDate, () => props.maxDate],
   () => {

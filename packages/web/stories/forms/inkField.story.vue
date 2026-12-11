@@ -5,7 +5,6 @@ import InkField from "../../src/components/inkField/inkField.vue";
 
 <template>
   <Story title="Forms/Field" :layout="{ type: 'single', iframe: false }">
-    <!-- [Semantic] Layouts -->
     <Variant title="Column">
       <InkField label="Username" value="john.doe" layout="col" />
     </Variant>
@@ -18,7 +17,6 @@ import InkField from "../../src/components/inkField/inkField.vue";
       <InkField label="Status" value="Active" layout="row" />
     </Variant>
 
-    <!-- [State] Required -->
     <Variant title="Optional">
       <InkField label="Nickname" value="Johnny" layout="col" :required="false" />
     </Variant>
@@ -27,7 +25,6 @@ import InkField from "../../src/components/inkField/inkField.vue";
       <InkField label="Password" value="••••••••" layout="col" :required="true" />
     </Variant>
 
-    <!-- [Edge] Content Length -->
     <Variant title="Very Long Label">
       <InkField
         label="This is an extremely long field label that should not break the layout"

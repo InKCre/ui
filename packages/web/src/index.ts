@@ -17,8 +17,6 @@ export default {
 export * from "./public-components";
 export { version } from "./version";
 
-// Others
-
 import { INK_ROUTER_KEY } from "./router";
 import { INK_I18N_KEY } from "./i18n";
 
@@ -27,7 +25,6 @@ import type { JSONSchema, JSONSchemaProperty } from "./components/inkAutoForm/in
 import { canRenderJsonSchema } from "./components/inkAutoForm/inkAutoForm";
 import type { InkTab, InkTabsExpose } from "./components/inkTabs/inkTabs";
 
-// others
 import type { InkRouter } from "./router";
 import type { InkI18n } from "./i18n";
 

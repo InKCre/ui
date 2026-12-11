@@ -12,7 +12,6 @@ const passwordWithToggleValue = ref("");
 
 <template>
   <Story title="Forms/Input" :layout="{ type: 'single', iframe: false }">
-    <!-- [Semantic] With Label -->
     <Variant title="Column Layout">
       <InkInput v-model="basicValue" label="Full Name" placeholder="Enter your name" layout="col" />
     </Variant>
@@ -26,7 +25,6 @@ const passwordWithToggleValue = ref("");
       />
     </Variant>
 
-    <!-- [State] Required -->
     <Variant title="Optional">
       <InkInput
         v-model="basicValue"
@@ -47,7 +45,6 @@ const passwordWithToggleValue = ref("");
       />
     </Variant>
 
-    <!-- [Edge] Inline Edit Type -->
     <Variant title="Inline Editable">
       <InkInput modelValue="Click to edit this text" type="inline" placeholder="Enter text" />
     </Variant>
@@ -56,7 +53,6 @@ const passwordWithToggleValue = ref("");
       <p>Enter 保存，Escape 或失焦取消。持久化入口收到：{{ savedName }}</p>
     </Variant>
 
-    <!-- [Feature] Password Input -->
     <Variant title="Password (Default)">
       <InkInput
         v-model="passwordValue"

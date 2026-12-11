@@ -6,7 +6,6 @@ export function useAsyncBoolean(
 ) {
   const value = ref(false);
   const pending = ref(false);
-  // Vue handles rejected Promise-returning getters globally; keep rejection ownership here.
   watch(
     () => [source()] as const,
     async ([next], _previous, onCleanup) => {

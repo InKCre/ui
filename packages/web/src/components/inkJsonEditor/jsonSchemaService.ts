@@ -1,6 +1,5 @@
 import { getLanguageService, type JSONSchema, type ErrorCode } from "vscode-json-languageservice";
 
-// Configuration and resolved-schema caches belong to one form/editor instance.
 export function createJsonService(schema?: JSONSchema, uri = "inkcre://schema.json") {
   const service = getLanguageService({
     schemaRequestService: async (uri) => {
@@ -9,7 +8,6 @@ export function createJsonService(schema?: JSONSchema, uri = "inkcre://schema.js
       return response.text();
     },
   });
-  // The language service resolves $ref in place. Keep caller-owned reactive schema objects intact.
   service.configure({
     validate: true,
     schemas: schema
@@ -32,6 +30,4 @@ export interface JsonEditorValidation {
   messages: string[];
 }
 
-// This enum is re-exported by the CJS dependency in a way Node ESM cannot statically import.
-// The member type checks the protocol value without depending on that runtime re-export.
 export const SCHEMA_RESOLVE_ERROR: ErrorCode.SchemaResolveError = 0x300;

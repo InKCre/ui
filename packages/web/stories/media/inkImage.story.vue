@@ -17,22 +17,18 @@ const longCaption =
 
 <template>
   <Story title="Media/Image" :layout="{ type: 'grid', width: '100%' }">
-    <!-- [Basic] Default -->
     <Variant title="Basic Usage">
       <InkImage :src="imageSrc" alt="InKCre 标志" />
     </Variant>
 
-    <!-- [Visual] With title -->
     <Variant title="With Title">
       <InkImage :src="imageSrc" alt="InKCre 标志" title="InKCre 标志" />
     </Variant>
 
-    <!-- [Styling] Custom Size (Style + Class) -->
     <Variant title="Custom Size (Style + Class)">
       <InkImage :src="imageSrc" alt="InKCre 标志" class="h-48" style="width: 200px" />
     </Variant>
 
-    <!-- [Slot] Custom Thumbnail -->
     <Variant title="Custom Thumbnail Slot">
       <InkImage :src="imageSrc" alt="InKCre 标志">
         <template #thumbnail>
@@ -44,12 +40,10 @@ const longCaption =
       </InkImage>
     </Variant>
 
-    <!-- [State] Lazy Loading Disabled -->
     <Variant title="Eager Loading (lazy: false)">
       <InkImage :src="imageSrc" alt="InKCre 标志" :lazy="false" />
     </Variant>
 
-    <!-- [Slot] With Footer -->
     <Variant title="With Expanded Footer">
       <InkImage :src="imageSrc" alt="InKCre 标志" title="InKCre 标志">
         <template #expanded-footer>
@@ -58,7 +52,6 @@ const longCaption =
       </InkImage>
     </Variant>
 
-    <!-- [State] With Header Slot -->
     <Variant title="With Custom Header">
       <InkImage :src="imageSrc" alt="InKCre 标志">
         <template #expanded-header>

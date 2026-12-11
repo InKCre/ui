@@ -11,7 +11,6 @@ provide(INK_FORM_CONTEXT_KEY, {
   },
 } satisfies InkFormContext);
 
-// --- methods ---
 const onSubmit = (e: Event) => {
   e.preventDefault();
   emit("submit", e);

@@ -1,7 +1,6 @@
 import type { PropType } from "vue";
 import { makeStringProp } from "../../utils/vue-props";
 
-// --- Types ---
 export type InkDatetimePickerMode =
   | "date"
   | "time"
@@ -17,7 +16,6 @@ export interface PickerColumn {
   defaultIndex: number;
 }
 
-// --- Constants ---
 export const MONTHS = [
   "January",
   "February",
@@ -33,7 +31,6 @@ export const MONTHS = [
   "December",
 ];
 
-// --- Props ---
 export const inkDatetimePickerViewProps = {
   modelValue: {
     type: Date as PropType<Date>,
@@ -52,12 +49,10 @@ export const inkDatetimePickerViewProps = {
   hourFormat: makeStringProp<HourFormat>("24"),
 } as const;
 
-// --- Emits ---
 export const inkDatetimePickerViewEmits = {
   "update:modelValue": (value: Date) => value instanceof Date,
 } as const;
 
-// --- Utilities ---
 export function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month + 1, 0).getDate();
 }
@@ -90,7 +85,6 @@ export function getAmPm(hour: number): string {
   return hour < 12 ? "AM" : "PM";
 }
 
-/** Clone and clamp a valid Date without changing the caller's object. */
 export function boundedDate(value: unknown, min?: Date, max?: Date): Date | null {
   const valid = (date: unknown): date is Date =>
     date instanceof Date && Number.isFinite(date.getTime());

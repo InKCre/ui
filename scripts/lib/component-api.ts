@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import type { PropertyMeta } from "vue-component-meta";
 
-// Vue resolves imported prop types, but does not evaluate this repository's prop factories.
-// Read their call arguments without executing component modules or default factories.
 export function propDefault(prop: PropertyMeta): string {
   if (prop.default !== undefined) return prop.default;
   for (const declaration of prop.getDeclarations()) {
@@ -54,7 +52,6 @@ export function propDefault(prop: PropertyMeta): string {
       return helper === "makeArrayProp" || helper === "makeObjectProp" ? `() => (${value})` : value;
     }
     if (ts.isObjectLiteralExpression(initializer)) {
-      // Explicit defaults are handled by Vue metadata. A Boolean runtime type casts absence to false.
       const type = initializer.properties.find(
         (item) => ts.isPropertyAssignment(item) && item.name.getText(source) === "type",
       );
@@ -91,7 +88,6 @@ export function typeDeclarations(source: string, fileName: string): Map<string, 
   );
 }
 
-/** Follow component-local type names used by the consumer signature, without traversing dependencies. */
 export function referencedTypeDeclarations(
   signatures: string[],
   definitions: Map<string, string>,

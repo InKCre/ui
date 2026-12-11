@@ -65,7 +65,6 @@ export function readComponentManifest(packageRoot = resolveWebPackageRoot()): Pu
   return [...manifest.components].sort((left, right) => left.name.localeCompare(right.name));
 }
 
-/** The design source and its package copy preserve the same relative links. */
 export function listDesignFiles(root = repositoryRoot): string[] {
   return [
     "DESIGN.md",

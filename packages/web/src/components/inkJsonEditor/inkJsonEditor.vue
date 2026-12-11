@@ -81,7 +81,6 @@ async function validate(text: string) {
       severity: result.severity === 1 ? "error" : "warning",
       message: result.message,
     }));
-    // Keep valid=true safe to JSON.parse, even if a schema opts into JSON-with-comments.
     try {
       JSON.parse(text);
     } catch (error) {

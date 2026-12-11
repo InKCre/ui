@@ -27,7 +27,6 @@ function initState() {
       />
     </template>
 
-    <!-- [Semantic] Empty State -->
     <Variant title="Empty State - Default">
       <InkPlaceholder state="empty" />
     </Variant>
@@ -49,7 +48,6 @@ function initState() {
       />
     </Variant>
 
-    <!-- [Semantic] Error State -->
     <Variant title="Error State - Default">
       <InkPlaceholder state="error" />
     </Variant>
@@ -62,7 +60,6 @@ function initState() {
       />
     </Variant>
 
-    <!-- [Feature] With Actions -->
     <Variant title="Empty State - With Actions">
       <InkPlaceholder
         state="empty"
@@ -88,7 +85,6 @@ function initState() {
       </InkPlaceholder>
     </Variant>
 
-    <!-- [Feature] Custom Slots -->
     <Variant title="Custom Illustration Slot">
       <InkPlaceholder
         state="empty"
@@ -127,7 +123,6 @@ function initState() {
       </InkPlaceholder>
     </Variant>
 
-    <!-- [Edge] Long Content -->
     <Variant title="Long Description">
       <InkPlaceholder
         state="empty"

@@ -18,7 +18,6 @@ const trigger = ref<HTMLButtonElement>();
 const draft = ref("");
 const showPassword = ref(false);
 
-// Password toggle logic
 const isPasswordField = computed(() => props.nativeType === "password");
 const shouldShowToggle = computed(
   () => isPasswordField.value && props.showPasswordToggle && props.type !== "inline",

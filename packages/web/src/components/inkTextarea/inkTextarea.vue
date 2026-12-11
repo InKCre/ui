@@ -10,7 +10,6 @@ const emit = defineEmits(inkTextareaEmits);
 
 const { controlId, errorId, describedBy, fieldLayout, useField } = useFieldControl(props);
 
-// --- methods ---
 const handleInput = (e: Event) => {
   const target = e.target as HTMLTextAreaElement;
   emit("update:value", target.value);

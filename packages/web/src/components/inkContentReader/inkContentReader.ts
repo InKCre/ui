@@ -27,7 +27,6 @@ export function readingDocument(content: string, format: "html" | "markdown"): s
       const link = body.ownerDocument.createElement("a");
       link.textContent = element.getAttribute("alt") || element.getAttribute("label") || address;
       link.setAttribute("href", address);
-      // Put references outside media fallback content so they remain visible.
       const media = element.closest("video,audio") || element;
       media.after(link);
       element.removeAttribute(attribute);
@@ -42,7 +41,6 @@ export function readingDocument(content: string, format: "html" | "markdown"): s
   for (const anchor of body.querySelectorAll("a[href]")) {
     const href = anchor.getAttribute("href") || "";
     if (href.startsWith("#")) {
-      // Match DOMPurify's isolated IDs without inheriting the host page's base URL.
       anchor.setAttribute("href", `about:srcdoc#user-content-${href.slice(1)}`);
       continue;
     }

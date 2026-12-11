@@ -4,7 +4,6 @@ import type { LanguageService } from "vscode-json-languageservice";
 import { SCHEMA_RESOLVE_ERROR } from "../inkJsonEditor/jsonSchemaService";
 import { makeStringProp, makeObjectProp } from "../../utils/vue-props";
 
-// --- Types ---
 export type FieldLayout = "inline" | "col" | "row";
 
 export interface JSONSchema {
@@ -47,23 +46,17 @@ export interface FieldComponentMapping {
   props: Record<string, any>;
 }
 
-// --- Props ---
 export const inkAutoFormProps = {
-  /** JSON Schema definition for the form. */
   schema: {
     type: Object as PropType<JSONSchema>,
     required: true,
   },
-  /** Form data object */
   formData: makeObjectProp<Record<string, any>>({}),
-  /** Layout for form fields */
   layout: makeStringProp<FieldLayout>("col"),
-  /** Render fields without a form element when embedded in an existing form. */
   embedded: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
 } as const;
 
-/** Resolve only local definitions; unsupported or cyclic schemas must use a JSON editor. */
 export function resolveFormSchema(
   property: JSONSchemaProperty,
   root: JSONSchema,
@@ -87,7 +80,6 @@ export function resolveFormSchema(
       )
     )
       return null;
-    // Zod represents an optional URL as the empty literal or a URL string.
     if (
       property.anyOf.length === 2 &&
       property.anyOf.some((branch) => branch.const === "") &&
@@ -167,7 +159,6 @@ export function initialFormValue(raw: JSONSchemaProperty, root: JSONSchema): unk
   return undefined;
 }
 
-/** Readable fallback for schemas that do not provide a title. */
 export function schemaFieldLabel(key: string): string {
   const words = key
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
@@ -183,22 +174,15 @@ export function schemaFieldLabel(key: string): string {
   return words.join(" ").replace(/^./, (letter) => letter.toUpperCase());
 }
 
-// --- Emits ---
 export const inkAutoFormEmits = {
   validation: (_result: FormValidation) => true,
   error: (_error: unknown) => true,
   "update:formData": (_value: Record<string, any>) => true,
 } as const;
 
-// --- Utilities ---
-
-/**
- * Maps JSON Schema property to appropriate form control component
- */
 export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): FieldComponentMapping {
   const { type, enum: enumValues, format, maxLength } = property;
 
-  // Boolean -> Switch
   if (type === "boolean") {
     return {
       component: "inkSwitch",
@@ -206,7 +190,6 @@ export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): Fiel
     };
   }
 
-  // String with enum -> Dropdown
   if (type === "string" && enumValues && enumValues.length > 0) {
     return {
       component: "inkDropdown",
@@ -229,7 +212,6 @@ export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): Fiel
     };
   }
 
-  // String with date/time format -> Picker
   if (type === "string" && format && ["date", "time", "date-time", "datetime"].includes(format)) {
     const pickerType =
       format === "date-time" || format === "datetime"
@@ -245,7 +227,6 @@ export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): Fiel
     };
   }
 
-  // String with long maxLength -> Textarea
   if (type === "string" && maxLength && maxLength > 100) {
     return {
       component: "inkTextarea",
@@ -255,7 +236,6 @@ export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): Fiel
     };
   }
 
-  // Numeric controls emit text; AutoForm converts complete finite numbers at its data boundary.
   if (type === "number" || type === "integer") {
     return {
       component: "inkInput",
@@ -266,7 +246,6 @@ export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): Fiel
     };
   }
 
-  // Default String -> Input
   return {
     component: "inkInput",
     props: {
@@ -282,7 +261,6 @@ export interface FormValidation {
   rootErrors: string[];
 }
 
-/** Validation failures reject; the component reports an unavailable validator as an error. */
 export async function validateFormData(
   formData: Record<string, unknown>,
   service: LanguageService,
@@ -315,7 +293,6 @@ export async function validateFormData(
   };
 }
 
-/** JSON Schema date strings stay strings in formData. Picker alone uses local Date objects. */
 export function parseFieldDate(value: unknown, format?: string): Date | null {
   if (typeof value !== "string" || !value) return null;
   if (format === "date") {
