@@ -17,23 +17,20 @@ jobs:
       pull-requests: write
       packages: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0 # Fetch full history for changesets
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+          fetch-depth: 0
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
         with:
           version: 11.17.0
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           cache: "pnpm"
           registry-url: https://npm.pkg.github.com
           scope: "@inkcre"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      # A GitHub App token (not the default GITHUB_TOKEN) creates the release PR:
-      # events produced by GITHUB_TOKEN never trigger new workflow runs, so the
-      # release PR would have no CI and could not satisfy the branch ruleset.
-      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.1
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
         id: release-app-token
         with:
           app-id: ${{ secrets.INKCRE_RELEASE_APP_ID }}
@@ -42,13 +39,12 @@ jobs:
           repositories: ui
       - name: Create Release Pull Request or Publish
         id: changesets
-        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d
         with:
           version: pnpm changeset:version
           publish: pnpm changeset:publish
           commit: "chore(release): prepare UI package release"
           title: "chore(release): prepare UI package release"
-          # The action reads this input (not the GITHUB_TOKEN env) for PR creation.
           github-token: ${{ steps.release-app-token.outputs.token }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

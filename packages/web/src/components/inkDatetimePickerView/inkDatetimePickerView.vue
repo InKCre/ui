@@ -14,7 +14,6 @@ const emit = defineEmits(inkDatetimePickerViewEmits);
 const i18n = useOptionalI18n();
 const root = ref<HTMLElement>();
 const date = computed(() => boundedDate(props.modelValue, props.minDate, props.maxDate));
-// The view can mount inside a closed dialog, before native selects have a scrollable layout.
 watch(
   date,
   async () => {
@@ -22,7 +21,6 @@ watch(
     for (const select of root.value?.querySelectorAll("select") ?? []) {
       const option = select.selectedOptions[0];
       if (!option) continue;
-      // Scroll this column only; scrollIntoView also shifts the surrounding horizontal columns.
       select.scrollTop +=
         option.getBoundingClientRect().top -
         select.getBoundingClientRect().top -

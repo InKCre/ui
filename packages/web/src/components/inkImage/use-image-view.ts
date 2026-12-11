@@ -171,7 +171,6 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
       center.x - gesture.imagePoint.x * nextScale,
       center.y - gesture.imagePoint.y * nextScale,
     );
-    // Rebase at clamped edges so reversing a drag or pinch responds immediately.
     beginGesture();
   }
 

@@ -1,6 +1,5 @@
 import { watch, onBeforeUnmount, type Ref } from "vue";
 
-// Native dialogs own focus containment and the modal stack, including nested dialogs.
 export function useNativeDialog(
   element: Ref<HTMLDialogElement | undefined>,
   open: Ref<boolean>,

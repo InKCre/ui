@@ -41,7 +41,6 @@ watch([expanded, () => props.src], () => {
 
 function handlePreviewLoad(event: Event) {
   const image = previewImage.value;
-  // Detached image requests may finish after a source change or close.
   if (!image || event.currentTarget !== image) return;
   view.setImage(image);
   imageReady.value = true;

@@ -101,7 +101,6 @@ def publish(version):
     actual = tags.get(f'refs/tags/{version}^{{}}', tags.get(f'refs/tags/{version}'))
     require_matching_tag(actual, commit)
     if actual is None:
-        # Push the anchored commit directly; no local tag state is needed on retries.
         run('git', 'push', 'origin', f'{commit}:refs/tags/{version}')
     release = github(f'releases/tags/{npm_tag}')
     if release is None:

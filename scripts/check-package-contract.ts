@@ -361,7 +361,6 @@ try {
     }
   }
 
-  // 验证实际交付 CSS 的 Token 引用，避免 Sass 拼接出未定义变量后仍通过构建。
   const css = readFileSync(resolve(packedRoot, "dist/index.css"), "utf8");
   const definedTokens = new Set(
     [...css.matchAll(/(--(?:ref|sys|comp)-[\w-]+)\s*:/g)].map((match) => match[1]),

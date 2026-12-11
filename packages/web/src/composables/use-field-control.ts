@@ -2,7 +2,6 @@ import { computed, inject, useAttrs, useId } from "vue";
 import { INK_FORM_CONTEXT_KEY } from "../components/inkForm/inkForm";
 import type { FieldLayout } from "../components/inkField/inkField";
 
-// A stable ID also connects standalone controls to their label and validation message.
 export function useFieldControl(props: {
   id?: string;
   label?: string;

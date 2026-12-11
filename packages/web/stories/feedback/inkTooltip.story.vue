@@ -4,7 +4,6 @@ import InkTooltip from "../../src/components/inkTooltip/inkTooltip.vue";
 
 <template>
   <Story title="Feedback/Tooltip" :layout="{ type: 'grid', width: '200px' }">
-    <!-- [Semantic] Positions -->
     <Variant title="Top">
       <InkTooltip v-slot="{ describedby }" content="Tooltip on top" position="top">
         <button
@@ -53,7 +52,6 @@ import InkTooltip from "../../src/components/inkTooltip/inkTooltip.vue";
       </InkTooltip>
     </Variant>
 
-    <!-- [Edge] Content Length -->
     <Variant title="Long Text">
       <InkTooltip
         v-slot="{ describedby }"

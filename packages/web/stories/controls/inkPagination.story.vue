@@ -12,7 +12,6 @@ const currentPageText2 = ref(3);
 
 <template>
   <Story title="Controls/Pagination" :layout="{ type: 'grid', width: '100%' }">
-    <!-- [Semantic] Basic Usage -->
     <Variant title="Few Pages (1-5)">
       <InkPagination
         :current-page="currentPage1"
@@ -31,7 +30,6 @@ const currentPageText2 = ref(3);
       <p>Current page: {{ currentPage2 }}</p>
     </Variant>
 
-    <!-- [State] Edge Cases -->
     <Variant title="First Page">
       <InkPagination
         :current-page="currentPage3"
@@ -50,12 +48,10 @@ const currentPageText2 = ref(3);
       <p>Current page: {{ currentPage4 }}</p>
     </Variant>
 
-    <!-- [Edge] Single Page -->
     <Variant title="Single Page Only">
       <InkPagination :current-page="1" :total-pages="1" />
     </Variant>
 
-    <!-- [Type] Text Type -->
     <Variant title="Text Type - Few Pages">
       <InkPagination
         type="text"

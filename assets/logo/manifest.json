@@ -2948,14 +2948,14 @@
   "supporting_files": [
     {
       "path": "README.zh-CN.md",
-      "bytes": 5743,
-      "sha256": "411dc310d93799e301ad420322aacc0d85c35db0a78c60af6b8d7e5814cf3420"
+      "bytes": 431,
+      "sha256": "37fb75f2033dddf0f700275df0769cc7757e6bffeef914f8103a2e13bfd5382a"
     }
   ],
   "generation_inputs": {
     "masters/inkcre-original-transparent-optical-32.svg": "0610aa288461c2ef5b6d6b3d27c1fd9126e2e8b8aaa1a0983fa174dfdaa5157d",
     "masters/inkcre-original-transparent-standard-256.svg": "d970503c5cb0a0309d24ebc240675dcbc01c4d2156fa845f5e3b6da71134ab02",
-    "build_pack.py": "5d0c22ca0087dd35d2018dcfccce13d42ea4de02d324c125e107b882726de090"
+    "build_pack.py": "edeabd945534ebe12e47b06432e0eb7fad7a66bda6baf6054646a2a2be791eea"
   },
   "renderer": {
     "inkscape": "1.4",

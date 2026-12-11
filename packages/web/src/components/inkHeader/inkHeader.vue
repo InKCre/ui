@@ -8,10 +8,8 @@ const emit = defineEmits(inkHeaderEmits);
 
 const router = useOptionalRouter();
 
-// --- computed ---
 const displayPageTitle = computed(() => props.pageTitle ?? router?.currentName.value);
 
-// --- methods ---
 const onMenuClick = () => {
   emit("menu-click");
 };

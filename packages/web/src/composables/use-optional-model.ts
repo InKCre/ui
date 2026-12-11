@@ -1,17 +1,5 @@
 import { computed, ref, watch } from "vue";
 
-/**
- * @name useOptionalModel
- * @description
- * Creates a writable computed that mirrors a v-model prop if provided by parent,
- * otherwise falls back to an internal state. It always emits `update:<propName>`
- * so parents can start controlling later without breaking the internal state.
- *
- * Behavior:
- * - Will read the prop when available, avoiding stale state.
- * - Watcher only updates inner when prop is defined.
- *
- */
 export function useOptionalModel<T>(options: {
   props: Record<string, unknown>;
   emit: (...args: any[]) => void;

@@ -13,7 +13,6 @@ export function isToken(value: unknown): value is SourceToken {
   return isRecord(value) && typeof value.type === "string" && Object.hasOwn(value, "value");
 }
 
-// This boundary accepts this repository's type/value export, not arbitrary CSS or DTCG payloads.
 export function validateTokenSource(input: unknown): asserts input is DesignTokens {
   if (!isRecord(input)) throw new Error("Token source must be an object");
   const tokens = new Map<string, SourceToken>();
@@ -47,7 +46,6 @@ export function validateTokenSource(input: unknown): asserts input is DesignToke
       if (tokens.get(reference)?.type !== token.type) {
         throw new Error(`Missing or differently typed reference: ${path} -> ${reference}`);
       }
-      // Style Dictionary owns reference resolution and cycle detection.
       continue;
     }
     let valid = false;

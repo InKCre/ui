@@ -3,7 +3,6 @@ import type { Component, PropType } from "vue";
 export interface InkTab {
   value: string;
   label: string;
-  /** Route target understood by the consumer-provided link component. */
   to?: unknown;
 }
 

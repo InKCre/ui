@@ -7,13 +7,11 @@ const selectedDate = ref<Date | null>(null);
 
 <template>
   <Story title="Forms/Picker" :layout="{ type: 'single', iframe: false }">
-    <!-- [Semantic] Date Selection -->
     <Variant title="Date Picker">
       <InkPicker v-model="selectedDate" label="Select Date" type="date" layout="col" />
       <p>只有确认才更新：{{ selectedDate?.toLocaleDateString() || "尚未选择" }}</p>
     </Variant>
 
-    <!-- [State] Required -->
     <Variant title="Required Field">
       <InkPicker
         v-model="selectedDate"

@@ -2,11 +2,9 @@ import { makeStringProp, makeBooleanProp } from "../../utils/vue-props";
 import { formControlCommonProps } from "../inkForm/inkForm";
 import type { PropType } from "vue";
 
-// --- Types ---
 type DisplayValueAs = "inline-text" | "box";
 type InkPickerType = "date" | "time" | "datetime";
 
-// --- Props ---
 export const inkPickerProps = <T>() =>
   ({
     ...formControlCommonProps,
@@ -23,7 +21,6 @@ export const inkPickerProps = <T>() =>
     showPopup: makeBooleanProp<boolean | undefined>(undefined),
   }) as const;
 
-// --- Emits ---
 export const inkPickerEmits = <T>() =>
   ({
     pick: () => true,

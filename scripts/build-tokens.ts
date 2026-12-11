@@ -13,10 +13,6 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// ============================================================================
-// Constants
-// ============================================================================
-
 const REPOSITORY_ROOT = resolve(__dirname, "..");
 const DEFAULT_TOKEN_FILE = "tokens/inkcre.tokens.json";
 
@@ -41,13 +37,6 @@ function parseArguments(args: string[]): {
   };
 }
 
-// ============================================================================
-// Utility Functions
-// ============================================================================
-
-/**
- * Convert camelCase or other formats to kebab-case
- */
 function toKebabCase(str: string): string {
   return str
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
@@ -55,10 +44,6 @@ function toKebabCase(str: string): string {
     .toLowerCase();
 }
 
-/**
- * Convert token path array to SCSS reference using fn.map-deep-get()
- * Example: ['ref', 'color', 'neutral', '2'] → fn.map-deep-get(ref.$color, "neutral", "2")
- */
 function tokenPathToScssRef(path: string[]): string {
   if (path.length < 2) {
     console.warn(`Token path too short for reference: ${path.join(".")}`);
@@ -67,46 +52,34 @@ function tokenPathToScssRef(path: string[]): string {
 
   const [category, subcategory, ...keys] = path;
 
-  // Determine the module and map name
   let module = category;
   let mapName = subcategory;
 
-  // Special handling for sys tokens
   if (category === "sys") {
-    // sys.light.color.text.base → fn.map-deep-get(sys.$color-light, "text", "base")
-    const mode = subcategory; // 'light' or 'dark'
-    const tokenCategory = keys[0]; // 'color'
-    const tokenKeys = keys.slice(1); // ['text', 'base']
+    const mode = subcategory;
+    const tokenCategory = keys[0];
+    const tokenKeys = keys.slice(1);
 
     if (tokenCategory === "color") {
       return `fn.map-deep-get(sys.$color-${mode}, ${tokenKeys.map((k) => `"${k}"`).join(", ")})`;
     }
-    // For non-color sys tokens, reference from base
     return `fn.map-deep-get(sys.$base, ${[tokenCategory, ...tokenKeys]
       .map((k) => `"${k}"`)
       .join(", ")})`;
   }
 
-  // For ref tokens: ref.color.neutral.2 → fn.map-deep-get(ref.$color, "neutral", "2")
   return `fn.map-deep-get(${module}.$${mapName}, ${keys.map((k) => `"${k}"`).join(", ")})`;
 }
 
-/**
- * Parse reference from token value like "{ref.color.neutral.2}"
- */
 function parseTokenReference(value: string): string[] | null {
   const match = value.match(/^\{(.+)\}$/);
   if (!match) return null;
   return match[1].split(".");
 }
 
-/**
- * Convert token value to SCSS reference if it's a reference, otherwise return formatted value
- */
 function resolveTokenValue(token: TransformedToken): string {
   const value = token.value;
 
-  // Check original value for references (before transformation)
   const originalValue = token.original?.value || value;
 
   if (typeof originalValue === "string" && originalValue.startsWith("{")) {
@@ -116,16 +89,11 @@ function resolveTokenValue(token: TransformedToken): string {
     }
   }
 
-  // Use transformed value for output
   return formatScssValue(value);
 }
 
-/**
- * Format a value for SCSS output
- */
 function formatScssValue(value: any): string {
   if (typeof value === "string") {
-    // Don't quote SCSS function calls
     if (
       value.startsWith("fn.map-deep-get(") ||
       value.startsWith("ref.$") ||
@@ -133,12 +101,9 @@ function formatScssValue(value: any): string {
     ) {
       return value;
     }
-    // Quote strings unless they're already quoted or are color values
     if (value.startsWith("#") || value.startsWith("rgb") || value.startsWith("hsl")) {
       return value;
     }
-    // For values that contain commas (like font stacks), they need to be fully quoted
-    // Only skip quoting if the ENTIRE value is already quoted
     if (
       (value.startsWith('"') && value.endsWith('"')) ||
       (value.startsWith("'") && value.endsWith("'"))
@@ -159,9 +124,6 @@ function formatScssValue(value: any): string {
   return String(value);
 }
 
-/**
- * Format an object as a SCSS map with proper indentation
- */
 function formatScssMap(obj: Record<string, any>, indentLevel: number = 0): string {
   const indent = "  ".repeat(indentLevel);
   const innerIndent = "  ".repeat(indentLevel + 1);
@@ -179,9 +141,6 @@ function formatScssMap(obj: Record<string, any>, indentLevel: number = 0): strin
   return `(\n${entries.join(",\n")}\n${indent})`;
 }
 
-/**
- * Build a nested map structure from token array
- */
 function buildNestedMap(tokens: TransformedToken[], pathOffset: number = 0): Record<string, any> {
   const result: Record<string, any> = {};
 
@@ -189,7 +148,6 @@ function buildNestedMap(tokens: TransformedToken[], pathOffset: number = 0): Rec
     const pathParts = token.path.slice(pathOffset);
     let current = result;
 
-    // Navigate/create nested structure
     for (let i = 0; i < pathParts.length - 1; i++) {
       const key = pathParts[i];
       if (!current[key]) {
@@ -198,17 +156,14 @@ function buildNestedMap(tokens: TransformedToken[], pathOffset: number = 0): Rec
       current = current[key];
     }
 
-    // Set the value
     const lastKey = pathParts[pathParts.length - 1];
 
-    // Handle composite tokens (like font styles with nested properties)
     if (
       token.original?.value &&
       typeof token.original.value === "object" &&
       !Array.isArray(token.original.value)
     ) {
       const value = token.value;
-      // Shadow lengths are numeric in the source export; CSS box-shadow requires units.
       current[lastKey] =
         token.type === "custom-shadow"
           ? Object.fromEntries(
@@ -228,10 +183,6 @@ function buildNestedMap(tokens: TransformedToken[], pathOffset: number = 0): Rec
   return result;
 }
 
-// ============================================================================
-// Custom Transforms
-// ============================================================================
-
 const sizePx: Transform = {
   type: "value",
   name: "size/px",
@@ -248,24 +199,15 @@ const sizePx: Transform = {
   },
 };
 
-// ============================================================================
-// Custom Formats
-// ============================================================================
-
-/**
- * Format for _ref.scss - Reference/primitive tokens
- */
 const formatScssRef = ({ dictionary }: { dictionary: Dictionary }) => {
   const tokens = dictionary.allTokens;
 
-  // Filter tokens by category
   const getTokensByPath = (pathPrefix: string[]) => {
     return tokens.filter(
       (t) => t.path.length > pathPrefix.length && pathPrefix.every((part, i) => t.path[i] === part),
     );
   };
 
-  // Build individual maps
   const elevation = getTokensByPath(["effect", "elevation"]);
   const color = getTokensByPath(["ref", "color"]);
   const radius = getTokensByPath(["ref", "radius"]);
@@ -278,64 +220,53 @@ const formatScssRef = ({ dictionary }: { dictionary: Dictionary }) => {
 
   let output = "// Auto-generated by build-tokens.ts - DO NOT EDIT\n\n";
 
-  // Elevation
   if (elevation.length > 0) {
-    const elevationMap = buildNestedMap(elevation, 2); // Skip 'effect', 'elevation'
+    const elevationMap = buildNestedMap(elevation, 2);
     output += `$elevation: ${formatScssMap(elevationMap)};\n\n`;
   }
 
-  // Color
   if (color.length > 0) {
-    const colorMap = buildNestedMap(color, 2); // Skip 'ref', 'color'
+    const colorMap = buildNestedMap(color, 2);
     output += `$color: ${formatScssMap(colorMap)};\n\n`;
   }
 
-  // Radius
   if (radius.length > 0) {
     const radiusMap = buildNestedMap(radius, 2);
     output += `$radius: ${formatScssMap(radiusMap)};\n\n`;
   }
 
-  // Space
   if (space.length > 0) {
     const spaceMap = buildNestedMap(space, 2);
     output += `$space: ${formatScssMap(spaceMap)};\n\n`;
   }
 
-  // Typo
   if (typo.length > 0) {
     const typoMap = buildNestedMap(typo, 2);
     output += `$typo: ${formatScssMap(typoMap)};\n\n`;
   }
 
-  // Breakpoint
   if (breakpoint.length > 0) {
     const breakpointMap = buildNestedMap(breakpoint, 2);
     output += `$breakpoint: ${formatScssMap(breakpointMap)};\n\n`;
   }
 
-  // Opacity
   if (opacity.length > 0) {
     const opacityMap = buildNestedMap(opacity, 2);
     output += `$opacity: ${formatScssMap(opacityMap)};\n\n`;
   }
 
-  // Size
   if (size.length > 0) {
     const sizeMap = buildNestedMap(size, 2);
     output += `$size: ${formatScssMap(sizeMap)};\n\n`;
   }
 
-  // Layout (empty placeholder)
   output += `$layout: ();\n\n`;
 
-  // Font (from typography)
   if (font.length > 0) {
-    const fontMap = buildNestedMap(font, 1); // Skip 'typography'
+    const fontMap = buildNestedMap(font, 1);
     output += `$font: ${formatScssMap(fontMap)};\n\n`;
   }
 
-  // All aggregate
   output += `$all: (\n`;
   output += `  "elevation": $elevation,\n`;
   output += `  "color": $color,\n`;
@@ -352,9 +283,6 @@ const formatScssRef = ({ dictionary }: { dictionary: Dictionary }) => {
   return output;
 };
 
-/**
- * Format for _sys.scss - System tokens
- */
 const formatScssSys = ({ dictionary }: { dictionary: Dictionary }) => {
   const tokens = dictionary.allTokens;
 
@@ -362,7 +290,6 @@ const formatScssSys = ({ dictionary }: { dictionary: Dictionary }) => {
   output += '@use "../functions" as fn;\n';
   output += '@use "./ref" as ref;\n\n';
 
-  // Build light and dark color maps
   const lightColorTokens = tokens.filter(
     (t) => t.path[0] === "sys" && t.path[1] === "light" && t.path[2] === "color",
   );
@@ -370,12 +297,11 @@ const formatScssSys = ({ dictionary }: { dictionary: Dictionary }) => {
     (t) => t.path[0] === "sys" && t.path[1] === "dark" && t.path[2] === "color",
   );
 
-  // Helper to build color map with references
   const buildColorMap = (colorTokens: TransformedToken[]) => {
     const map: Record<string, any> = {};
 
     for (const token of colorTokens) {
-      const pathParts = token.path.slice(3); // Skip 'sys', 'light/dark', 'color'
+      const pathParts = token.path.slice(3);
       let current = map;
 
       for (let i = 0; i < pathParts.length - 1; i++) {
@@ -393,19 +319,16 @@ const formatScssSys = ({ dictionary }: { dictionary: Dictionary }) => {
     return map;
   };
 
-  // Light colors
   if (lightColorTokens.length > 0) {
     const lightMap = buildColorMap(lightColorTokens);
     output += `$color-light: ${formatScssMap(lightMap)};\n\n`;
   }
 
-  // Dark colors
   if (darkColorTokens.length > 0) {
     const darkMap = buildColorMap(darkColorTokens);
     output += `$color-dark: ${formatScssMap(darkMap)};\n\n`;
   }
 
-  // Base map (references to ref tokens)
   output += `$base: (\n`;
   output += `  "elevation": ref.$elevation,\n`;
   output += `  "radius": ref.$radius,\n`;
@@ -421,20 +344,15 @@ const formatScssSys = ({ dictionary }: { dictionary: Dictionary }) => {
   return output;
 };
 
-/**
- * Format for UnoCSS preset - preset-ink.ts
- */
 const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
   const tokens = dictionary.allTokens;
 
-  // Helper to get tokens by path prefix
   const getTokensByPath = (pathPrefix: string[]) => {
     return tokens.filter(
       (t) => t.path.length > pathPrefix.length && pathPrefix.every((part, i) => t.path[i] === part),
     );
   };
 
-  // Build system colors (CSS variable references)
   const buildSysColors = () => {
     const lightColorTokens = tokens.filter(
       (t) => t.path[0] === "sys" && t.path[1] === "light" && t.path[2] === "color",
@@ -443,15 +361,14 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     const colorMap: Record<string, Record<string, string>> = {};
 
     for (const token of lightColorTokens) {
-      const category = token.path[3]; // text, surface, border, feedback
-      const name = token.path.slice(4).join("-"); // base, muted, etc.
+      const category = token.path[3];
+      const name = token.path.slice(4).join("-");
 
       if (!colorMap[category]) {
         colorMap[category] = {};
       }
 
       const varName = `--sys-color-${category}-${name}`;
-      // Wind3 resolves compound color names through camelCase keys (on-primary -> onPrimary).
       const themeKey = name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
       colorMap[category][themeKey] = `var(${varName})`;
     }
@@ -459,7 +376,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return colorMap;
   };
 
-  // Build radius map
   const buildRadius = () => {
     const radiusTokens = getTokensByPath(["ref", "radius"]);
     const radiusMap: Record<string, string> = {};
@@ -472,7 +388,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return radiusMap;
   };
 
-  // Build breakpoints map
   const buildBreakpoints = () => {
     const breakpointTokens = getTokensByPath(["ref", "breakpoint"]);
     const breakpointMap: Record<string, string> = {};
@@ -485,7 +400,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return breakpointMap;
   };
 
-  // Build box shadow from elevation tokens
   const buildBoxShadow = () => {
     const elevationTokens = getTokensByPath(["effect", "elevation", "raised"]);
     const shadowMap: Record<string, string> = {};
@@ -503,7 +417,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return shadowMap;
   };
 
-  // Build space values
   const buildSpaces = () => {
     const spaceTokens = getTokensByPath(["ref", "space"]);
     const spaceMap: Record<string, string> = {};
@@ -516,7 +429,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return spaceMap;
   };
 
-  // Build size values
   const buildSizes = () => {
     const sizeTokens = tokens.filter(
       (t) => t.path[0] === "ref" && t.path[1] === "size" && t.path.length === 3,
@@ -531,7 +443,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return sizeMap;
   };
 
-  // Build icon size values
   const buildIconSizes = () => {
     const iconTokens = getTokensByPath(["ref", "size", "icon"]);
     const iconMap: Record<string, string> = {};
@@ -544,15 +455,14 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return iconMap;
   };
 
-  // Build typography map
   const buildTypography = () => {
     const typoTokens = tokens.filter((t) => t.path[0] === "typography");
     const typoMap: Record<string, Record<string, any>> = {};
 
     for (const token of typoTokens) {
-      const category = token.path[1]; // label, title, body, headline
-      const size = token.path[2]; // sm, md, lg, etc.
-      const prop = token.path[3]; // fontSize, lineHeight, etc.
+      const category = token.path[1];
+      const size = token.path[2];
+      const prop = token.path[3];
 
       if (!typoMap[category]) {
         typoMap[category] = {};
@@ -570,7 +480,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
     return typoMap;
   };
 
-  // Build all data
   const sysColors = buildSysColors();
   const radius = buildRadius();
   const breakpoints = buildBreakpoints();
@@ -580,7 +489,6 @@ const formatUnoPreset = ({ dictionary }: { dictionary: Dictionary }) => {
   const iconSizes = buildIconSizes();
   const typography = buildTypography();
 
-  // Generate TypeScript code
   let output = `// Auto-generated by build-tokens.ts - DO NOT EDIT
 import type { Preset } from "unocss";
 
@@ -702,9 +610,6 @@ export default presetInk;
   return output;
 };
 
-/**
- * Format for _comp.scss - Component tokens
- */
 const formatScssComp = ({ dictionary }: { dictionary: Dictionary }) => {
   const tokens = dictionary.allTokens;
 
@@ -713,16 +618,14 @@ const formatScssComp = ({ dictionary }: { dictionary: Dictionary }) => {
   output += '@use "./ref" as ref;\n';
   output += '@use "./sys" as sys;\n\n';
 
-  // Get light and dark component tokens
   const lightTokens = tokens.filter((t) => t.path[0] === "comp" && t.path[1] === "light");
   const darkTokens = tokens.filter((t) => t.path[0] === "comp" && t.path[1] === "dark");
 
-  // Helper to build component map with references
   const buildCompMap = (compTokens: TransformedToken[]) => {
     const map: Record<string, any> = {};
 
     for (const token of compTokens) {
-      const pathParts = token.path.slice(2); // Skip 'comp', 'light/dark'
+      const pathParts = token.path.slice(2);
       let current = map;
 
       for (let i = 0; i < pathParts.length - 1; i++) {
@@ -740,7 +643,6 @@ const formatScssComp = ({ dictionary }: { dictionary: Dictionary }) => {
     return map;
   };
 
-  // Light components
   if (lightTokens.length > 0) {
     const lightMap = buildCompMap(lightTokens);
     output += `$light: ${formatScssMap(lightMap)};\n\n`;
@@ -748,7 +650,6 @@ const formatScssComp = ({ dictionary }: { dictionary: Dictionary }) => {
     output += `$light: ();\n\n`;
   }
 
-  // Dark components
   if (darkTokens.length > 0) {
     const darkMap = buildCompMap(darkTokens);
     output += `$dark: ${formatScssMap(darkMap)};\n\n`;
@@ -756,7 +657,6 @@ const formatScssComp = ({ dictionary }: { dictionary: Dictionary }) => {
     output += `$dark: ();\n\n`;
   }
 
-  // All aggregate
   output += `$all: (\n`;
   output += `  "light": $light,\n`;
   output += `  "dark": $dark\n`;
@@ -764,10 +664,6 @@ const formatScssComp = ({ dictionary }: { dictionary: Dictionary }) => {
 
   return output;
 };
-
-// ============================================================================
-// Platform Configurations
-// ============================================================================
 
 interface PlatformConfig {
   name: string;
@@ -819,9 +715,6 @@ function createUnocssPlatform(outputDirectory: string): PlatformConfig {
   };
 }
 
-// Main Execution
-// ============================================================================
-
 async function main() {
   const startTime = Date.now();
   process.stdout.write("🎨 Building design tokens...\n\n");
@@ -837,10 +730,8 @@ async function main() {
   try {
     const source: unknown = JSON.parse(readFileSync(tokenPath, "utf8"));
     validateTokenSource(source);
-    // Create Style Dictionary instance with hooks configuration
     const sd = new StyleDictionary({
       tokens: source,
-      // Register hooks inline
       hooks: {
         transforms: {
           "size/px": sizePx,
@@ -862,7 +753,6 @@ async function main() {
       },
     });
 
-    // Build all platforms
     await sd.buildAllPlatforms();
 
     const elapsed = Date.now() - startTime;

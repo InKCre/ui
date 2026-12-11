@@ -1,16 +1,14 @@
 import { makeBooleanProp } from "../../utils/vue-props";
 import type { PropType } from "vue";
 
-// --- Types ---
 export type PopupPosition =
   | "center"
   | "left"
   | "right"
   | "bottom"
   | "top"
-  | [number, number, number, number]; // [top, right, bottom, left]
+  | [number, number, number, number];
 
-// --- Props ---
 export const inkPopupProps = {
   position: {
     type: [String, Array] as PropType<PopupPosition>,
@@ -21,7 +19,6 @@ export const inkPopupProps = {
   scrim: makeBooleanProp(true),
 } as const;
 
-// --- Emits ---
 export const inkPopupEmits = {
   "scrim-click": () => true,
 } as const;

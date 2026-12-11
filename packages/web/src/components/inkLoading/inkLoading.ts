@@ -1,10 +1,8 @@
 import { makeStringProp } from "../../utils/vue-props";
 
-// --- Types ---
 type LoadingSize = "xs" | "sm" | "md";
 type LoadingDensity = "sm" | "md";
 
-// --- Props ---
 export const inkLoadingProps = {
   variant: makeStringProp<"blocks" | "spinner">("blocks"),
   label: makeStringProp(""),

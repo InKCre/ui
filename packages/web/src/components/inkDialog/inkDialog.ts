@@ -1,16 +1,14 @@
 import { makeStringProp, makeBooleanProp } from "../../utils/vue-props";
 import type { PropType } from "vue";
 
-// --- Types ---
 export type DialogPosition =
   | "center"
   | "left"
   | "right"
   | "bottom"
   | "top"
-  | [number, number, number, number]; // [top, right, bottom, left]
+  | [number, number, number, number];
 
-// --- Props ---
 export const inkDialogProps = {
   modelValue: {
     type: [Boolean, Promise] as PropType<boolean | Promise<boolean>>,
@@ -30,7 +28,6 @@ export const inkDialogProps = {
   showConfirm: makeBooleanProp(true),
 } as const;
 
-// --- Emits ---
 export const inkDialogEmits = {
   "update:modelValue": (value: boolean) => typeof value === "boolean",
   error: (_error: unknown) => true,

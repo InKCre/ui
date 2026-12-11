@@ -7,7 +7,6 @@ const switchMd = ref(false);
 
 <template>
   <Story title="Controls/Switch" :layout="{ type: 'grid', width: '200px' }">
-    <!-- [Semantic] Sizes -->
     <Variant title="Extra Small">
       <InkSwitch v-model="switchMd" size="xs" aria-label="Enable" />
     </Variant>
@@ -24,7 +23,6 @@ const switchMd = ref(false);
       <InkSwitch v-model="switchMd" size="lg" aria-label="Option" />
     </Variant>
 
-    <!-- [State] Toggle States -->
     <Variant title="Off">
       <InkSwitch :modelValue="false" size="md" aria-label="Disabled" />
     </Variant>

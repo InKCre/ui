@@ -46,10 +46,4 @@ export const makeObjectProp = <T = object>(defaultVal?: T) => ({
 
 export { useOptionalModel as useOptionalVModel } from "../composables/use-optional-model";
 
-/**
- * XOR type
- *
- * Used to create mutually exclusive types
- * e.g. a type that can be either A or B, but not both
- */
 export type XOR<A, B> = (A & { [K in keyof B]?: never }) | (B & { [K in keyof A]?: never });
