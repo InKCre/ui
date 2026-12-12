@@ -1,7 +1,6 @@
 import { components } from "./lib/components.js";
-import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { readPackageManifest, resolveWebPackageRoot } from "./lib/ui-package.js";
+import { readPackageManifest, resolveWebPackageRoot, writeGenerated } from "./lib/ui-package.js";
 
 const packageRoot = resolveWebPackageRoot();
 const packageManifest = readPackageManifest(packageRoot);
@@ -50,10 +49,10 @@ export const version = "${packageManifest.version}";
 `;
 }
 
-writeFileSync(resolve(packageRoot, "src/public-components.ts"), generateRegistry(), "utf8");
-writeFileSync(resolve(packageRoot, "src/components.d.ts"), generateGlobalTypes(), "utf8");
-writeFileSync(resolve(packageRoot, "src/version.ts"), generateVersion(), "utf8");
+export const metadataFiles = new Map([
+  [resolve(packageRoot, "src/public-components.ts"), generateRegistry()],
+  [resolve(packageRoot, "src/components.d.ts"), generateGlobalTypes()],
+  [resolve(packageRoot, "src/version.ts"), generateVersion()],
+]);
 
-process.stdout.write(
-  `Generated registry, global types, and version for ${components.length} public components.\n`,
-);
+if (import.meta.main) writeGenerated(metadataFiles);

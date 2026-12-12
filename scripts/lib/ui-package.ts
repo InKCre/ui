@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,4 +38,11 @@ export function relativeFiles(root: string, directory = root): string[] {
 
 export function listDesignFiles(root = repositoryRoot): string[] {
   return ["DESIGN.md", ...relativeFiles(root, resolve(root, "docs/design"))];
+}
+
+export function writeGenerated(files: Map<string, string>): void {
+  for (const [path, content] of files) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+  }
 }

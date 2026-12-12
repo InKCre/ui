@@ -1,36 +1,12 @@
 import StyleDictionary from "style-dictionary";
 import { readFileSync } from "node:fs";
 import { isRecord, validateTokenSource } from "./lib/token-source.js";
-import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
-import type { Transform, TransformedToken, Dictionary } from "style-dictionary/types";
+import { resolve } from "node:path";
+import { parseArgs } from "node:util";
+import type { Transform, TransformedToken } from "style-dictionary/types";
+import { repositoryRoot, writeGenerated } from "./lib/ui-package.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const REPOSITORY_ROOT = resolve(__dirname, "..");
-const DEFAULT_TOKEN_FILE = "tokens/inkcre.tokens.json";
-
-function parseArguments(args: string[]): {
-  repositoryRoot: string;
-  tokenFile: string;
-} {
-  const rootIndex = args.indexOf("--root");
-  const repositoryRoot = rootIndex >= 0 ? resolve(args[rootIndex + 1] ?? "") : REPOSITORY_ROOT;
-  const positional =
-    rootIndex >= 0
-      ? args.filter((_argument, index) => index !== rootIndex && index !== rootIndex + 1)
-      : args;
-
-  if (rootIndex >= 0 && !args[rootIndex + 1]) {
-    throw new Error("--root requires a directory");
-  }
-
-  return {
-    repositoryRoot,
-    tokenFile: positional[0] ?? DEFAULT_TOKEN_FILE,
-  };
-}
+export const tokenFilename = "inkcre.tokens.json";
 
 function toKebabCase(str: string): string {
   return str
@@ -136,7 +112,7 @@ const sizePx: Transform = {
   transform: (token) => `${token.value}px`,
 };
 
-function formatScssRef({ dictionary: { allTokens } }: { dictionary: Dictionary }) {
+function formatScssRef(allTokens: TransformedToken[]) {
   const groups = refGroups.map((key) =>
     scssGroup(allTokens, key, key === "elevation" ? "effect" : "ref", key),
   );
@@ -152,7 +128,7 @@ function formatScssRef({ dictionary: { allTokens } }: { dictionary: Dictionary }
 
 const imports = header + '@use "../functions" as fn;\n@use "./ref" as ref;\n';
 
-function formatScssSys({ dictionary: { allTokens } }: { dictionary: Dictionary }) {
+function formatScssSys(allTokens: TransformedToken[]) {
   return (
     imports +
     "\n" +
@@ -165,7 +141,7 @@ function formatScssSys({ dictionary: { allTokens } }: { dictionary: Dictionary }
   );
 }
 
-function formatScssComp({ dictionary: { allTokens } }: { dictionary: Dictionary }) {
+function formatScssComp(allTokens: TransformedToken[]) {
   return (
     imports +
     '@use "./sys" as sys;\n\n' +
@@ -174,7 +150,7 @@ function formatScssComp({ dictionary: { allTokens } }: { dictionary: Dictionary 
   );
 }
 
-function formatUnoPreset({ dictionary: { allTokens: tokens } }: { dictionary: Dictionary }) {
+function formatUnoPreset(tokens: TransformedToken[]) {
   const sysColors: Record<string, Record<string, string>> = {};
   for (const { path } of below(tokens, "sys", "light", "color")) {
     const [, , , category, ...rest] = path;
@@ -348,74 +324,33 @@ export const presetInk = () => ({
 export default presetInk;
 `;
 }
-async function main() {
-  const startTime = Date.now();
-  process.stdout.write("🎨 Building design tokens...\n\n");
 
-  const { repositoryRoot, tokenFile } = parseArguments(process.argv.slice(2));
-  const packageDirectory = "packages/web";
-  const outputDirectory = resolve(repositoryRoot, packageDirectory, "styles/tokens");
-  const unocssOutputDirectory = resolve(repositoryRoot, packageDirectory, "styles/uno");
-  const tokenPath = resolve(repositoryRoot, tokenFile);
-
-  process.stdout.write(`📖 Reading tokens from: ${tokenPath}\n`);
-
-  try {
-    const source: unknown = JSON.parse(readFileSync(tokenPath, "utf8"));
-    validateTokenSource(source);
-    const sd = new StyleDictionary({
-      tokens: source,
-      hooks: {
-        transforms: {
-          "size/px": sizePx,
-        },
-        formats: {
-          "scss/ref": formatScssRef,
-          "scss/sys": formatScssSys,
-          "scss/comp": formatScssComp,
-          "unocss/preset": formatUnoPreset,
-        },
-      },
-      platforms: {
-        scss: {
-          buildPath: `${outputDirectory}/`,
-          transforms: ["name/kebab", "size/px"],
-          files: ["ref", "sys", "comp"].map((group) => ({
-            destination: `_${group}.scss`,
-            format: `scss/${group}`,
-          })),
-        },
-        unocss: {
-          buildPath: `${unocssOutputDirectory}/`,
-          transforms: ["name/kebab", "size/px"],
-          files: [{ destination: "preset-ink.ts", format: "unocss/preset" }],
-        },
-      },
-      log: {
-        verbosity: "default",
-        errors: { brokenReferences: "throw" },
-      },
-    });
-
-    await sd.buildAllPlatforms();
-
-    const elapsed = Date.now() - startTime;
-    process.stdout.write("\n✅ Design tokens built successfully!\n");
-    process.stdout.write(`\n📁 SCSS output: ${outputDirectory}/\n`);
-    process.stdout.write("  - _ref.scss\n");
-    process.stdout.write("  - _sys.scss\n");
-    process.stdout.write("  - _comp.scss\n");
-    process.stdout.write(`\n📁 UnoCSS output: ${unocssOutputDirectory}/\n`);
-    process.stdout.write("  - preset-ink.ts\n");
-    process.stdout.write(`\n⏱️  Completed in ${elapsed}ms\n`);
-  } catch (error) {
-    process.stderr.write("\n❌ Error building design tokens:\n");
-    process.stderr.write(String(error) + "\n");
-    if (error instanceof Error && error.stack) {
-      process.stderr.write(error.stack + "\n");
-    }
-    process.exit(1);
-  }
+export async function tokenFiles(root: string, source: unknown) {
+  validateTokenSource(source);
+  const dictionary = new StyleDictionary({
+    tokens: source,
+    hooks: { transforms: { "size/px": sizePx } },
+    platforms: { web: { transforms: ["name/kebab", "size/px"] } },
+    log: { errors: { brokenReferences: "throw" } },
+  });
+  const { allTokens } = await dictionary.getPlatformTokens("web");
+  const styles = resolve(root, "packages/web/styles");
+  return new Map([
+    [resolve(styles, "tokens/_ref.scss"), formatScssRef(allTokens)],
+    [resolve(styles, "tokens/_sys.scss"), formatScssSys(allTokens)],
+    [resolve(styles, "tokens/_comp.scss"), formatScssComp(allTokens)],
+    [resolve(styles, "uno/preset-ink.ts"), formatUnoPreset(allTokens)],
+  ]);
 }
 
-main();
+export function buildTokens(root = repositoryRoot, file = "tokens/" + tokenFilename) {
+  return tokenFiles(root, JSON.parse(readFileSync(resolve(root, file), "utf8")));
+}
+
+if (import.meta.main) {
+  const { values, positionals } = parseArgs({
+    options: { root: { type: "string" } },
+    allowPositionals: true,
+  });
+  writeGenerated(await buildTokens(values.root, positionals[0]));
+}

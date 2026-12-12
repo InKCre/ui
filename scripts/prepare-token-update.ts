@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { buildTokens, tokenFiles, tokenFilename } from "./build-tokens.js";
 import { readPackageManifest, repositoryRoot, resolveWebPackageRoot } from "./lib/ui-package.js";
 import { isRecord, isToken, validateTokenSource } from "./lib/token-source.js";
 
@@ -23,13 +23,6 @@ interface TokenUpdate {
   packageName: string;
   releaseType: string;
 }
-
-const generatedFiles = [
-  "packages/web/styles/tokens/_ref.scss",
-  "packages/web/styles/tokens/_sys.scss",
-  "packages/web/styles/tokens/_comp.scss",
-  "packages/web/styles/uno/preset-ink.ts",
-] as const;
 
 function mergeValues(source: Record<string, unknown>, payload: unknown, path = ""): void {
   if (!isRecord(payload) || !Object.keys(payload).length) {
@@ -73,24 +66,8 @@ function mergeValues(source: Record<string, unknown>, payload: unknown, path = "
   }
 }
 
-function runGenerator(targetRoot: string): void {
-  const result = spawnSync(
-    "pnpm",
-    ["--dir", repositoryRoot, "exec", "tsx", "scripts/build-tokens.ts", "--root", targetRoot],
-    {
-      cwd: repositoryRoot,
-      stdio: "inherit",
-    },
-  );
-  if (result.status !== 0)
-    throw new Error("Candidate token generation failed; source was not updated");
-}
-
-export function prepareTokenUpdate(
-  targetRoot: string,
-  update: TokenUpdate,
-): { changed: boolean; tokenPath: string; changesetPath: string } {
-  if (update.filename !== "inkcre.tokens.json")
+export async function prepareTokenUpdate(targetRoot: string, update: TokenUpdate) {
+  if (update.filename !== tokenFilename)
     throw new Error("Token filename must be inkcre.tokens.json");
   if (!/^[a-z0-9][a-z0-9-]{2,100}$/.test(update.changesetId))
     throw new Error("Changeset id must be a lowercase, collision-safe slug");
@@ -109,57 +86,49 @@ export function prepareTokenUpdate(
   const payload: unknown =
     typeof update.payload === "string" ? JSON.parse(update.payload) : update.payload;
   mergeValues(source, payload);
-  validateTokenSource(source);
   const candidate = `${JSON.stringify(source, null, 2)}\n`;
   if (JSON.stringify(JSON.parse(original)) === JSON.stringify(source))
     return { changed: false, tokenPath, changesetPath };
 
-  const staging = mkdtempSync(resolve(tmpdir(), "inkcre-token-candidate-"));
+  const writes = await tokenFiles(targetRoot, source);
+  writes.set(tokenPath, candidate);
+  writes.set(
+    changesetPath,
+    `---\n${JSON.stringify(update.packageName)}: ${update.releaseType}\n---\n\n${summary}\n`,
+  );
+  const previous = new Map(
+    [...writes.keys()].map((path) => [path, existsSync(path) ? readFileSync(path) : null]),
+  );
+  const written: string[] = [];
   try {
-    mkdirSync(resolve(staging, "tokens"));
-    writeFileSync(resolve(staging, "tokens/inkcre.tokens.json"), candidate);
-    runGenerator(staging);
-    const writes = new Map<string, string>([
-      [tokenPath, candidate],
-      [
-        changesetPath,
-        `---\n${JSON.stringify(update.packageName)}: ${update.releaseType}\n---\n\n${summary}\n`,
-      ],
-      ...generatedFiles.map((file): [string, string] => [
-        resolve(targetRoot, file),
-        readFileSync(resolve(staging, file), "utf8"),
-      ]),
-    ]);
-    const previous = new Map(
-      [...writes.keys()].map((path) => [path, existsSync(path) ? readFileSync(path) : null]),
-    );
-    const written: string[] = [];
-    try {
-      for (const [path, content] of writes) {
-        mkdirSync(dirname(path), { recursive: true });
-        const descriptor = openSync(path, previous.get(path) === null ? "wx" : "w");
-        written.push(path);
-        try {
-          writeFileSync(descriptor, content);
-        } finally {
-          closeSync(descriptor);
-        }
+    for (const [path, content] of writes) {
+      mkdirSync(dirname(path), { recursive: true });
+      const descriptor = openSync(path, previous.get(path) === null ? "wx" : "w");
+      written.push(path);
+      try {
+        writeFileSync(descriptor, content);
+      } finally {
+        closeSync(descriptor);
       }
-    } catch (error) {
-      for (const path of written.reverse()) {
-        const content = previous.get(path);
-        if (content) writeFileSync(path, content);
-        else rmSync(path, { force: true });
-      }
-      throw error;
     }
-    return { changed: true, tokenPath, changesetPath };
-  } finally {
-    rmSync(staging, { recursive: true, force: true });
+  } catch (error) {
+    for (const path of written.reverse()) {
+      const content = previous.get(path);
+      if (content) writeFileSync(path, content);
+      else rmSync(path, { force: true });
+    }
+    throw error;
   }
+  return { changed: true, tokenPath, changesetPath };
 }
 
-function runFixture(): void {
+async function runFixture() {
+  const generatedFiles = [
+    "packages/web/styles/tokens/_ref.scss",
+    "packages/web/styles/tokens/_sys.scss",
+    "packages/web/styles/tokens/_comp.scss",
+    "packages/web/styles/uno/preset-ink.ts",
+  ] as const;
   const temporaryRoot = mkdtempSync(resolve(tmpdir(), "inkcre-token-workflow-"));
   const packageName = readPackageManifest(resolveWebPackageRoot()).name;
   const sourcePath = resolve(repositoryRoot, "tokens/inkcre.tokens.json");
@@ -189,7 +158,7 @@ function runFixture(): void {
       packageName,
       releaseType: "minor",
     };
-    const result = prepareTokenUpdate(temporaryRoot, update);
+    const result = await prepareTokenUpdate(temporaryRoot, update);
     assert.equal(result.changed, true);
     const actual = JSON.parse(readFileSync(tokenPath, "utf8"));
     source.ref.space.md.value = "1.5rem";
@@ -209,7 +178,7 @@ function runFixture(): void {
       /"md": "1\.5rem"/,
     );
     assert.equal(
-      prepareTokenUpdate(temporaryRoot, { ...update, changesetId: "figma-noop-1" }).changed,
+      (await prepareTokenUpdate(temporaryRoot, { ...update, changesetId: "figma-noop-1" })).changed,
       false,
     );
     assert.equal(existsSync(resolve(temporaryRoot, ".changeset/figma-noop-1.md")), false);
@@ -256,7 +225,7 @@ function runFixture(): void {
       },
     ];
     for (const failure of failures) {
-      assert.throws(() =>
+      await assert.rejects(
         prepareTokenUpdate(temporaryRoot, {
           ...update,
           changesetId: "figma-invalid-1",
@@ -276,7 +245,7 @@ function runFixture(): void {
     const cycleRoot = resolve(temporaryRoot, "cycle");
     mkdirSync(resolve(cycleRoot, "tokens"), { recursive: true });
     writeFileSync(resolve(cycleRoot, "tokens/inkcre.tokens.json"), JSON.stringify(cycle));
-    assert.throws(() => runGenerator(cycleRoot));
+    await assert.rejects(buildTokens(cycleRoot));
     assert.equal(existsSync(resolve(cycleRoot, generatedFiles[0])), false);
     process.stdout.write(
       "Token import accepted a partial value update, preserved metadata, and rejected unsafe contract changes.\n",
@@ -287,9 +256,9 @@ function runFixture(): void {
 }
 
 const command = process.argv[2];
-if (command === "fixture") runFixture();
+if (command === "fixture") await runFixture();
 else if (command === "apply") {
-  const result = prepareTokenUpdate(repositoryRoot, {
+  const result = await prepareTokenUpdate(repositoryRoot, {
     filename: process.env.INKCRE_TOKEN_FILENAME ?? "",
     payload: process.env.INKCRE_TOKEN_JSON ?? "",
     changesetId: process.env.INKCRE_CHANGESET_ID ?? "",
