@@ -1,14 +1,10 @@
+import { components } from "./lib/components.js";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  readComponentManifest,
-  readPackageManifest,
-  resolveWebPackageRoot,
-} from "./lib/ui-package.js";
+import { readPackageManifest, resolveWebPackageRoot } from "./lib/ui-package.js";
 
 const packageRoot = resolveWebPackageRoot();
 const packageManifest = readPackageManifest(packageRoot);
-const components = readComponentManifest(packageRoot);
 
 function generateRegistry(): string {
   const imports = components

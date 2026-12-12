@@ -1,10 +1,10 @@
+import { components } from "./lib/components.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { listFiles, readComponentManifest, resolveWebPackageRoot } from "./lib/ui-package.js";
+import { listFiles, resolveWebPackageRoot } from "./lib/ui-package.js";
 
 const packageRoot = resolveWebPackageRoot();
 const storiesRoot = resolve(packageRoot, "stories");
-const components = readComponentManifest(packageRoot);
 const files = new Set(listFiles(storiesRoot).filter((path) => /\.story\.(vue|md)$/.test(path)));
 const errors: string[] = [];
 for (const { name, category, source } of components) {
@@ -21,8 +21,7 @@ for (const { name, category, source } of components) {
     errors.push(`${name} story must use the ${expectedCategory} category`);
   if (!/<Variant\b/.test(story)) errors.push(`${name} story has no variants`);
 }
-for (const file of files)
-  errors.push(`Story file is not declared by component-manifest.json: ${file}`);
+for (const file of files) errors.push(`Story file is not declared by catalog.json: ${file}`);
 
 if (errors.length > 0) {
   process.stderr.write(`${errors.join("\n")}\n`);

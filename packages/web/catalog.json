@@ -1,4 +1,5 @@
 {
+  "$schema": "./catalog.schema.json",
   "skill": {
     "name": "ui-web",
     "description": "Use @inkcre/ui-web Vue components for forms, feedback, overlays, media, navigation, JSON editing, styling, router adapters, and i18n integration.",
@@ -34,6 +35,7 @@
   },
   "components": {
     "InkAutoForm": {
+      "category": "forms",
       "intent": [
         "schema-driven form",
         "JSON Schema configuration editor",
@@ -61,6 +63,7 @@
       "publicTypes": ["JSONSchema", "JSONSchemaProperty", "FormValidation"]
     },
     "InkButton": {
+      "category": "controls",
       "intent": ["button", "single-click action", "icon or text command"],
       "preferWhen": [
         "The user initiates one immediate command.",
@@ -81,6 +84,7 @@
       ]
     },
     "InkDatetimePickerView": {
+      "category": "specialized",
       "intent": ["date and time columns", "weekday picker view", "low-level datetime selection"],
       "preferWhen": [
         "A picker composition needs scrollable date, time, datetime, or weekday columns.",
@@ -100,6 +104,7 @@
       ]
     },
     "InkDialog": {
+      "category": "feedback",
       "intent": ["dialog", "confirmation modal", "focused overlay workflow"],
       "preferWhen": [
         "A focused decision needs a title, content, cancel/confirm actions, and a backdrop.",
@@ -121,6 +126,7 @@
       ]
     },
     "InkDoubleCheck": {
+      "category": "feedback",
       "intent": ["确认弹层", "破坏性操作确认"],
       "preferWhen": ["一个按钮动作需要用户在独立弹层中明确确认。"],
       "avoidWhen": [
@@ -135,6 +141,7 @@
       "commonMistakes": ["业务动作绑定 confirm，不绑定触发按钮的 click。"]
     },
     "InkDropdown": {
+      "category": "forms",
       "intent": ["single selection", "dropdown options", "lazy-loaded choice"],
       "preferWhen": [
         "The user selects one value from a known or asynchronously loaded option list.",
@@ -157,6 +164,7 @@
       "publicTypes": ["DropdownOption"]
     },
     "InkField": {
+      "category": "forms",
       "intent": ["form field wrapper", "label and value layout", "field-level structure"],
       "preferWhen": [
         "A control needs a label, required state, and consistent inline, row, or column layout.",
@@ -175,6 +183,7 @@
       ]
     },
     "InkForm": {
+      "category": "forms",
       "intent": ["form layout context", "grouped fields", "consistent field composition"],
       "preferWhen": [
         "Multiple package controls should share one field layout.",
@@ -204,6 +213,7 @@
       ]
     },
     "InkHeader": {
+      "category": "controls",
       "intent": ["application header", "branding", "top navigation"],
       "preferWhen": [
         "An application shell needs logo, title, current-page context, or menu actions.",
@@ -220,6 +230,7 @@
       "commonMistakes": ["Do not use the application header as a generic card or section title."]
     },
     "InkImage": {
+      "category": "media",
       "intent": ["image display", "thumbnail", "click-to-expand media"],
       "preferWhen": [
         "An image needs package-consistent loading, error, and expandable viewing behavior.",
@@ -240,6 +251,7 @@
       ]
     },
     "InkInput": {
+      "category": "forms",
       "intent": ["single-line text input", "inline text editing", "form text field"],
       "preferWhen": [
         "The user enters or edits one line of text.",
@@ -260,6 +272,7 @@
       ]
     },
     "InkJsonEditor": {
+      "category": "specialized",
       "intent": [
         "JSON text editor",
         "schema-aware JSON configuration",
@@ -286,6 +299,7 @@
       "publicTypes": ["JsonEditorValidation"]
     },
     "InkLoading": {
+      "category": "feedback",
       "intent": ["loading indicator", "async progress feedback", "pending state"],
       "preferWhen": [
         "An operation is currently pending and the user needs immediate visual feedback.",
@@ -305,6 +319,7 @@
       ]
     },
     "InkSkeleton": {
+      "category": "feedback",
       "intent": ["skeleton", "known content placeholder", "initial loading"],
       "preferWhen": ["首次读取的列表、标题或属性行已有明确结构。"],
       "avoidWhen": ["结构未知的预览使用 InkLoading blocks；已有内容刷新保留内容。"],
@@ -315,6 +330,7 @@
       "commonMistakes": ["不要画假的可点击操作，不要在错误或空态保留骨架。"]
     },
     "InkPagination": {
+      "category": "controls",
       "intent": ["pagination", "previous and next navigation", "paged collection"],
       "preferWhen": [
         "A dataset has an explicit current page and total page count.",
@@ -331,6 +347,7 @@
       "commonMistakes": ["Do not render inaccessible or clickable pages outside the valid range."]
     },
     "InkPicker": {
+      "category": "forms",
       "intent": ["formatted value picker", "date or time field", "custom popup selection"],
       "preferWhen": [
         "A value needs field layout, display formatting, a popup, and a custom selection surface.",
@@ -352,6 +369,7 @@
       ]
     },
     "InkPlaceholder": {
+      "category": "feedback",
       "intent": ["empty state", "error state", "unavailable content guidance"],
       "preferWhen": [
         "A region has no data, no results, or a recoverable error.",
@@ -368,6 +386,7 @@
       ]
     },
     "InkPopup": {
+      "category": "feedback",
       "intent": ["positioned popup", "low-level overlay surface", "custom controlled overlay"],
       "preferWhen": [
         "A custom overlay needs center, edge, or coordinate positioning.",
@@ -388,6 +407,7 @@
       ]
     },
     "InkScrim": {
+      "category": "overlays",
       "intent": ["backdrop", "background interaction blocker", "overlay foundation"],
       "preferWhen": [
         "A custom overlay composition needs a full-screen backdrop and dismiss interaction.",
@@ -408,6 +428,7 @@
       ]
     },
     "InkSwitch": {
+      "category": "controls",
       "intent": ["boolean toggle", "immediate setting", "async on/off control"],
       "preferWhen": [
         "A boolean setting takes effect immediately.",
@@ -428,6 +449,7 @@
       ]
     },
     "InkTabs": {
+      "category": "controls",
       "intent": ["controlled tab selection", "route-backed tab links"],
       "preferWhen": [
         "A small set of sibling views needs a clear current choice and keyboard navigation.",
@@ -448,6 +470,7 @@
       "publicTypes": ["InkTab", "InkTabsExpose"]
     },
     "InkTextarea": {
+      "category": "forms",
       "intent": ["multiline text input", "description field", "long-form form value"],
       "preferWhen": [
         "The user enters comments, descriptions, or other multiline text.",
@@ -467,6 +490,7 @@
       ]
     },
     "InkTooltip": {
+      "category": "feedback",
       "intent": ["contextual hint", "hover explanation", "supplementary label"],
       "preferWhen": [
         "An icon, abbreviation, or truncated value needs optional supporting context.",
@@ -485,6 +509,7 @@
       ]
     },
     "InkContentReader": {
+      "category": "media",
       "intent": ["Read untrusted HTML or GFM Markdown without executing source code."],
       "preferWhen": ["A content string has an explicit html or markdown format."],
       "avoidWhen": [

@@ -16,7 +16,6 @@ import { spawnSync } from "node:child_process";
 import * as sass from "sass";
 import { verifyLogoPack } from "./lib/logo-pack.js";
 import {
-  readComponentManifest,
   readPackageManifest,
   listDesignFiles,
   listFiles,
@@ -38,7 +37,6 @@ interface PublishedPackageManifest {
 
 const packageRoot = resolveWebPackageRoot();
 const packageManifest = readPackageManifest(packageRoot);
-const publicComponents = readComponentManifest(packageRoot);
 const designFiles = listDesignFiles();
 const targetPackageName = packageManifest.name;
 const temporaryRoot = mkdtempSync(join(tmpdir(), "inkcre-ui-contract-"));
@@ -139,8 +137,8 @@ function assertSkillTree(packedRoot: string): void {
   if (existsSync(resolve(packedRoot, "agent-skills"))) {
     throw new Error("Packed artifact still exposes the retired agent-skills path");
   }
-  if (existsSync(resolve(packedRoot, "skill.seed.json"))) {
-    throw new Error("Packed artifact exposes maintainer-only skill.seed.json");
+  if (existsSync(resolve(packedRoot, "catalog.json"))) {
+    throw new Error("Packed artifact exposes maintainer-only catalog.json");
   }
   if (markdownFiles.length === 0) {
     throw new Error("Packed artifact contains no UI skill Markdown");
@@ -506,12 +504,6 @@ type ImageErrorMatches = Assert<Equal<InkImageErrorPayload, Parameters<NonNullab
     { cwd: consumerRoot },
   );
 
-  const componentName = publicComponents.find(
-    (component) => component.source === "inkButton",
-  )?.name;
-  if (!componentName) {
-    throw new Error("Public InkButton component is missing");
-  }
   run(
     process.execPath,
     [
@@ -524,7 +516,7 @@ const localeModule = await import(${JSON.stringify(`${targetPackageName}/locales
 const { createGenerator, presetWind3 } = await import("unocss");
 const { default: assert } = await import("node:assert/strict");
 const unoModule = await import(${JSON.stringify(`${targetPackageName}/uno`)});
-if (!root.default?.install || !root[${JSON.stringify(componentName)}] || !root.version) {
+if (!root.default?.install || !root.InkButton || !root.version) {
   throw new Error("Root entry is incomplete");
 }
 if (typeof utilities.useOptionalVModel !== "function") {
