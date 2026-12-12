@@ -4,7 +4,7 @@
 
 ## 下一版本
 
-<!-- migration-base: 2.7.0 -->
+<!-- migration-base: 2.7.1 -->
 
 ## 2.7.0
 

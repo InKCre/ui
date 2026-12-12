@@ -1,5 +1,11 @@
 # @inkcre/ui-web
 
+## 2.7.1
+
+### Patch Changes
+
+- b2482a1: 收敛随包设计、样式与升级指引，组件用法从实际示例和随包技能取得。
+
 ## 2.7.0
 
 ### Minor Changes
