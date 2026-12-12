@@ -69,12 +69,11 @@
 以下源码定义解释参数和事件载荷；可从包根导入的类型仅限上面列出的名称。
 
 ```ts
-export interface JsonEditorValidation {
-  text: string;
-  status: "pending" | "valid" | "invalid" | "error";
-  valid: boolean;
-  messages: string[];
-}
+export type JsonEditorValidation = ValidationState & { text: string; messages: string[] };
+
+export type ValidationState =
+  | { status: "valid"; valid: true }
+  | { status: "pending" | "invalid" | "error"; valid: false };
 ```
 
 ## API Caveats

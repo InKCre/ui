@@ -81,9 +81,9 @@ const dropdownSchema: JSONSchema = {
       enum: ["USA", "Canada", "UK", "Australia", "Germany"],
     },
     role: {
-      type: "string",
+      type: ["string", "null"],
       title: "Role",
-      enum: ["Admin", "User", "Guest"],
+      enum: ["Admin", "User", "Guest", null],
       default: "User",
     },
   },
@@ -176,9 +176,7 @@ const validationFormData = ref({
   age: 15,
 });
 
-const invalidSchema: any = {
-  type: "string",
-};
+const invalidSchema: JSONSchema = { type: "object", properties: {} };
 
 const invalidFormData = ref({});
 

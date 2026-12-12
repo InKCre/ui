@@ -7,7 +7,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { createChecker, type ComponentMeta } from "vue-component-meta";
 import {
   propDefault,
@@ -20,6 +20,7 @@ import {
   readComponentManifest,
   readPackageManifest,
   listDesignFiles,
+  relativeFiles,
   resolveWebPackageRoot,
   type PublicComponent,
 } from "./lib/ui-package.js";
@@ -112,7 +113,9 @@ function readTextIfPresent(path: string): string {
 function extractStoryVariants(source: string): string[] {
   return [
     ...new Set(
-      [...source.matchAll(/<Variant\b[^>]*\btitle=["']([^"']+)["']/g)].map((match) => match[1]),
+      [...source.matchAll(/<Variant\b[^>]*\btitle=["']([^"']+)["']/g)].flatMap((match) =>
+        match.slice(1),
+      ),
     ),
   ];
 }
@@ -169,6 +172,12 @@ function validateSeed(seed: SkillSeed, publicComponents: PublicComponent[]): voi
   }
 }
 
+function definitionsIn(directory: string) {
+  return readdirSync(directory)
+    .filter((file) => file.endsWith(".ts"))
+    .flatMap((file) => [...typeDeclarations(readText(resolve(directory, file)), file)]);
+}
+
 function buildModel(): SkillModel {
   const publicComponents = readComponentManifest(packageRoot);
   const seed = JSON.parse(readText(seedPath)) as SkillSeed;
@@ -176,25 +185,23 @@ function buildModel(): SkillModel {
 
   const checker = createChecker(resolve(packageRoot, "tsconfig.check.json"), { schema: true });
 
+  const sharedTypes = definitionsIn(componentsRoot);
   const components = publicComponents
     .map((component): ComponentModel => {
       const storySource = readTextIfPresent(
         resolve(storiesRoot, component.category, `${component.source}.story.vue`),
       );
-      const componentSeed = seed.components[component.name];
+      const componentSeed = seed.components[component.name]!;
       const api = checker.getComponentMeta(
         resolve(componentsRoot, component.source, `${component.source}.vue`),
       );
       if (!api.type) {
         throw new Error(`No public component metadata for ${component.name}`);
       }
-      const definitions = new Map(
-        readdirSync(resolve(componentsRoot, component.source))
-          .filter((file) => file.endsWith(".ts"))
-          .flatMap((file) => [
-            ...typeDeclarations(readText(resolve(componentsRoot, component.source, file)), file),
-          ]),
-      );
+      const definitions = new Map([
+        ...sharedTypes,
+        ...definitionsIn(resolve(componentsRoot, component.source)),
+      ]);
 
       for (const name of componentSeed.publicTypes ?? []) {
         if (!definitions.has(name))
@@ -538,33 +545,14 @@ function buildOutputs(model: SkillModel): Map<string, string> {
   );
 }
 
-function listOutputFiles(root: string): string[] {
-  if (!existsSync(root)) return [];
-
-  return readdirSync(root, { withFileTypes: true })
-    .flatMap((entry) => {
-      const path = resolve(root, entry.name);
-      return entry.isDirectory()
-        ? listOutputFiles(path)
-        : [relative(outputRoot, path).split("\\").join("/")];
-    })
-    .sort();
-}
-
 function checkOutputs(outputs: Map<string, string>): void {
-  const expectedPaths = [...outputs.keys()].sort();
-  const actualPaths = listOutputFiles(outputRoot);
-  const pathDrift = [
-    ...expectedPaths.filter((path) => !actualPaths.includes(path)).map((path) => `missing ${path}`),
-    ...actualPaths
-      .filter((path) => !expectedPaths.includes(path))
-      .map((path) => `unexpected ${path}`),
-  ];
-  const contentDrift = expectedPaths
-    .filter((path) => existsSync(resolve(outputRoot, path)))
-    .filter((path) => readText(resolve(outputRoot, path)) !== outputs.get(path))
-    .map((path) => `stale ${path}`);
-  const drift = [...pathDrift, ...contentDrift];
+  const actual = new Set(existsSync(outputRoot) ? relativeFiles(outputRoot) : []);
+  const drift: string[] = [];
+  for (const [path, content] of outputs) {
+    if (!actual.delete(path)) drift.push(`missing ${path}`);
+    else if (readText(resolve(outputRoot, path)) !== content) drift.push(`stale ${path}`);
+  }
+  for (const path of actual) drift.push(`unexpected ${path}`);
 
   if (drift.length > 0) {
     throw new Error(
@@ -594,6 +582,7 @@ try {
     if (JSON.stringify(packagedFiles) !== JSON.stringify(designFiles)) {
       throw new Error("Packaged design document file set is stale");
     }
+    checkOutputs(outputs);
     for (const file of designFiles) {
       const target = resolve(packageRoot, file);
       if (
@@ -603,6 +592,7 @@ try {
         throw new Error(`Packaged design document is stale: ${file}`);
       }
     }
+    process.stdout.write(`Generated ${model.packageName}#${model.skill.name} skill is current.\n`);
   } else {
     rmSync(resolve(packageRoot, "docs/design"), { recursive: true, force: true });
     for (const file of designFiles) {
@@ -610,12 +600,6 @@ try {
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(resolve(repositoryRoot, file), target);
     }
-  }
-
-  if (checkMode) {
-    checkOutputs(outputs);
-    process.stdout.write(`Generated ${model.packageName}#${model.skill.name} skill is current.\n`);
-  } else {
     writeOutputs(outputs);
     process.stdout.write(
       `Generated ${outputs.size} files for ${model.packageName}#${model.skill.name}.\n`,

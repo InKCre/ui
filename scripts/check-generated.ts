@@ -1,10 +1,8 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { readFileSync, statSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import { resolveWebPackageRoot } from "./lib/ui-package.js";
+import { listFiles, repositoryRoot, resolveWebPackageRoot } from "./lib/ui-package.js";
 
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packageRoot = resolveWebPackageRoot(repositoryRoot);
 const packageDirectory = relative(repositoryRoot, packageRoot);
 const generatedPaths = [
@@ -15,25 +13,11 @@ const generatedPaths = [
   `${packageDirectory}/src/version.ts`,
 ];
 
-function listFiles(path: string): string[] {
-  const absolutePath = resolve(repositoryRoot, path);
-
-  if (!statSync(absolutePath).isDirectory()) {
-    return [absolutePath];
-  }
-
-  return readdirSync(absolutePath, { withFileTypes: true })
-    .flatMap((entry) => {
-      const childPath = resolve(absolutePath, entry.name);
-      return entry.isDirectory() ? listFiles(relative(repositoryRoot, childPath)) : [childPath];
-    })
-    .sort();
-}
-
 function readGeneratedState(): Map<string, Buffer> {
   return new Map(
     generatedPaths
-      .flatMap(listFiles)
+      .map((path) => resolve(repositoryRoot, path))
+      .flatMap((path) => (statSync(path).isDirectory() ? listFiles(path) : [path]))
       .map((path) => [relative(repositoryRoot, path), readFileSync(path)]),
   );
 }

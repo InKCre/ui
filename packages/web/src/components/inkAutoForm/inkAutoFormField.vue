@@ -3,7 +3,7 @@ import { computed, useId } from "vue";
 import type { JSONSchema, JSONSchemaProperty } from "./inkAutoForm";
 import {
   initialFormValue,
-  mapSchemaPropertyToComponent,
+  fieldFor,
   parseFieldDate,
   resolveFormSchema,
   schemaFieldLabel,
@@ -27,20 +27,17 @@ const props = defineProps<{
   required?: boolean;
   error?: string;
   disabled?: boolean;
-  depth?: number;
 }>();
 const emit = defineEmits<{ "update:value": [value: unknown] }>();
 const id = useId();
 const i18n = useOptionalI18n();
 const message = (key: string, fallback: string) => i18n?.t(`autoForm.${key}`) ?? fallback;
 const resolved = computed(() => resolveFormSchema(props.schema, props.root));
-const mapping = computed(() =>
-  resolved.value ? mapSchemaPropertyToComponent(resolved.value) : null,
-);
+const field = computed(() => (resolved.value ? fieldFor(resolved.value) : null));
 const directText = computed(
   () =>
     resolved.value?.type === "string" &&
-    (mapping.value?.component === "inkInput" || mapping.value?.component === "inkTextarea"),
+    (field.value?.kind === "input" || field.value?.kind === "textarea"),
 );
 const entries = computed(() => Object.entries(resolved.value?.properties ?? {}));
 const items = computed(() => (Array.isArray(props.value) ? props.value : []));
@@ -109,12 +106,11 @@ function updateScalar(value: unknown) {
           :label="child.title || schemaFieldLabel(key)"
           :required="resolved.required?.includes(key)"
           :disabled="disabled"
-          :depth="(depth ?? 0) + 1"
           @update:value="updateChild(key, $event)"
         />
       </fieldset>
     </template>
-    <template v-else-if="resolved?.type === 'array'">
+    <template v-else-if="resolved?.type === 'array' && resolved.items">
       <fieldset class="ink-auto-form__group">
         <legend>{{ label }}</legend>
         <p v-if="error" role="alert" class="ink-auto-form__field-error">{{ error }}</p>
@@ -123,12 +119,10 @@ function updateScalar(value: unknown) {
         </p>
         <div v-for="(item, index) in items" :key="index" class="ink-auto-form__array-item">
           <InkAutoFormField
-            v-if="resolved.items"
             :schema="resolved.items"
             :root="root"
             :value="item"
             :label="`${label} ${index + 1}`"
-            :depth="(depth ?? 0) + 1"
             :disabled="disabled"
             @update:value="updateItem(index, $event)"
           />
@@ -148,15 +142,16 @@ function updateScalar(value: unknown) {
         <InkButton
           size="sm"
           :disabled="disabled"
-          @click="emit('update:value', [...items, initialFormValue(resolved.items!, root)])"
+          @click="emit('update:value', [...items, initialFormValue(resolved.items, root)])"
         >
           {{ message("add", "Add") }} {{ label }}
         </InkButton>
       </fieldset>
     </template>
     <InkInput
-      v-else-if="mapping?.component === 'inkInput'"
-      v-bind="mapping.props"
+      v-else-if="field?.kind === 'input'"
+      :native-type="field.nativeType"
+      :inputmode="field.inputmode"
       :id="id"
       :model-value="String(value ?? '')"
       :label="label"
@@ -169,8 +164,8 @@ function updateScalar(value: unknown) {
       @update:model-value="updateScalar($event)"
     />
     <InkTextarea
-      v-else-if="mapping?.component === 'inkTextarea'"
-      v-bind="mapping.props"
+      v-else-if="field?.kind === 'textarea'"
+      :rows="3"
       :id="id"
       :value="String(value ?? '')"
       :label="label"
@@ -182,7 +177,7 @@ function updateScalar(value: unknown) {
       @update:value="updateScalar($event)"
     />
     <InkField
-      v-else-if="mapping?.component === 'inkSwitch'"
+      v-else-if="field?.kind === 'switch'"
       :for="id"
       :label="label"
       :required="required"
@@ -201,8 +196,8 @@ function updateScalar(value: unknown) {
       />
     </InkField>
     <InkDropdown
-      v-else-if="mapping?.component === 'inkDropdown'"
-      v-bind="mapping.props"
+      v-else-if="field?.kind === 'select'"
+      :options="field.options"
       :id="id"
       :model-value="value as string | number | null | undefined"
       :label="label"
@@ -212,8 +207,8 @@ function updateScalar(value: unknown) {
       @update:model-value="updateScalar($event)"
     />
     <InkPicker
-      v-else-if="mapping?.component === 'inkPicker'"
-      v-bind="mapping.props"
+      v-else-if="field?.kind === 'picker'"
+      :type="field.type"
       :id="id"
       :model-value="parseFieldDate(value, resolved?.format)"
       :formatter="() => String(value ?? '')"

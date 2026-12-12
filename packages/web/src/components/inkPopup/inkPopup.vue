@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { inkPopupProps, inkPopupEmits, type PopupPosition } from "./inkPopup";
+import { inkPopupProps, inkPopupEmits } from "./inkPopup";
 
 import { useNativeDialog } from "../../composables/use-native-dialog";
 
@@ -25,28 +25,17 @@ function onBackdropClick(event: MouseEvent) {
     event.clientY > rect.bottom;
   if (outside) onScrimClick();
 }
-const positionClasses = computed(() => {
-  const pos = props.position;
-  if (typeof pos === "string") {
-    return `ink-popup--${pos}`;
-  }
-  return "";
-});
-
+const positionClasses = computed(() =>
+  typeof props.position === "string" ? `ink-popup--${props.position}` : "",
+);
 const positionStyles = computed(() => {
-  const pos = props.position;
-  if (!Array.isArray(pos)) {
-    return {};
+  const position = props.position;
+  if (!Array.isArray(position)) return {};
+  const styles: Record<string, string> = {};
+  for (const [index, side] of ["top", "right", "bottom", "left"].entries()) {
+    const offset = position[index];
+    if (offset != null) styles[side] = `${offset}px`;
   }
-
-  const [top, right, bottom, left] = pos;
-  const styles: Record<string, string | number> = {};
-
-  if (top !== undefined && top !== null) styles.top = `${top}px`;
-  if (right !== undefined && right !== null) styles.right = `${right}px`;
-  if (bottom !== undefined && bottom !== null) styles.bottom = `${bottom}px`;
-  if (left !== undefined && left !== null) styles.left = `${left}px`;
-
   return styles;
 });
 

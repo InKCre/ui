@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import InkField from "../../src/components/inkField/inkField.vue";
 </script>
 

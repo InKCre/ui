@@ -11,7 +11,7 @@ import {
 } from "./inkAutoForm";
 import InkForm from "../inkForm/inkForm.vue";
 import InkAutoFormField from "./inkAutoFormField.vue";
-import { createJsonService } from "../inkJsonEditor/jsonSchemaService";
+import { createJsonService } from "../jsonSchemaService";
 
 const props = defineProps(inkAutoFormProps);
 const emit = defineEmits(inkAutoFormEmits);

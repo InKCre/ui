@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, provide, useId } from "vue";
-import { inkDialogProps, inkDialogEmits, type DialogPosition } from "./inkDialog";
+import { inkDialogProps, inkDialogEmits } from "./inkDialog";
 import InkButton from "../inkButton/inkButton.vue";
 import { buttonDisabledKey } from "../inkButton/inkButton";
 import InkPopup from "../inkPopup/inkPopup.vue";
 import { useOptionalI18n } from "../../i18n";
-
 import { useAsyncBoolean } from "../../composables/use-async-boolean";
 
 const props = defineProps(inkDialogProps);
@@ -29,27 +28,16 @@ const open = computed({
 
 provide(buttonDisabledKey, isLoading);
 
-const cCancelText = computed(() => {
-  if (props.cancelText) return props.cancelText;
-  return i18n ? i18n.t("dialog.cancel") : "Cancel";
-});
+const cCancelText = computed(() => props.cancelText || (i18n?.t("dialog.cancel") ?? "Cancel"));
+const cConfirmText = computed(() => props.confirmText || (i18n?.t("dialog.confirm") ?? "Confirm"));
 
-const cConfirmText = computed(() => {
-  if (props.confirmText) return props.confirmText;
-  return i18n ? i18n.t("dialog.confirm") : "Confirm";
-});
+function handleCancel() {
+  open.value = false;
+}
 
-const handleCancel = () => {
-  if (!isLoading.value) {
-    open.value = false;
-  }
-};
-
-const handleConfirm = () => {
-  if (!isLoading.value) {
-    emit("confirm");
-  }
-};
+function handleConfirm() {
+  if (!isLoading.value) emit("confirm");
+}
 </script>
 
 <template>

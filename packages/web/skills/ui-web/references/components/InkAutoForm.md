@@ -28,7 +28,7 @@
 
 ### Models
 
-- `v-model:formData` → `update:formData` `[_value: Record<string, any>]`
+- `v-model:formData` → `update:formData` `[_value: Record<string, unknown>]`
 
 ### Props
 
@@ -36,7 +36,7 @@
 
 | 名称 | 类型 | 必需 | 默认表达式 |
 | --- | --- | --- | --- |
-| `formData` | `undefined \| Record<string, any>` | 否 | `() => ({})` |
+| `formData` | `undefined \| Record<string, unknown>` | 否 | `() => ({})` |
 | `layout` | `undefined \| "col" \| "inline" \| "row"` | 否 | `"col"` |
 | `embedded` | `undefined \| boolean` | 否 | `false` |
 | `disabled` | `undefined \| boolean` | 否 | `false` |
@@ -45,7 +45,7 @@
 ### Events
 
 - `error`: `[_error: unknown]`
-- `update:formData`: `[_value: Record<string, any>]`
+- `update:formData`: `[_value: Record<string, unknown>]`
 - `validation`: `[_result: FormValidation]`
 
 ### Slots
@@ -95,12 +95,14 @@ export interface JSONSchemaProperty {
   [key: string]: unknown;
 }
 
-export interface FormValidation {
-  valid: boolean;
-  status: "pending" | "valid" | "invalid" | "error";
+export type FormValidation = ValidationState & {
   errors: Record<string, string[]>;
   rootErrors: string[];
-}
+};
+
+export type ValidationState =
+  | { status: "valid"; valid: true }
+  | { status: "pending" | "invalid" | "error"; valid: false };
 ```
 
 ## API Caveats

@@ -1,33 +1,29 @@
 import { computed, ref, watch } from "vue";
 
-export function useOptionalModel<T>(options: {
+export function useOptionalModel<T, Key extends string = string>(options: {
   props: Record<string, unknown>;
-  emit: (...args: any[]) => void;
-  modelName: string;
+  emit(event: `update:${Key}`, value: T): void;
+  modelName: Key;
   defaultValue?: T;
 }) {
   const { props, emit, modelName, defaultValue } = options;
-
-  const inner = ref<T>((props[modelName] !== undefined ? props[modelName] : defaultValue) as T);
-
-  const isControlled = computed(() => props[modelName] !== undefined);
-
+  const external = () => props[modelName] as T | undefined;
+  const inner = ref<T>(defaultValue as T);
   watch(
-    () => props[modelName],
-    (val) => {
-      if (val !== undefined) {
-        inner.value = val as T;
-      }
+    external,
+    (value) => {
+      if (value !== undefined) inner.value = value;
     },
+    { immediate: true },
   );
-
   return computed<T>({
     get() {
-      return isControlled.value ? (props[modelName] as T) : inner.value;
+      const value = external();
+      return value === undefined ? inner.value : value;
     },
-    set(val: T) {
-      inner.value = val;
-      emit(`update:${modelName}`, val);
+    set(value) {
+      inner.value = value;
+      emit(`update:${modelName}`, value);
     },
   });
 }

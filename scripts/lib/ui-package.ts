@@ -65,11 +65,19 @@ export function readComponentManifest(packageRoot = resolveWebPackageRoot()): Pu
   return [...manifest.components].sort((left, right) => left.name.localeCompare(right.name));
 }
 
+export function listFiles(root: string): string[] {
+  return readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => resolve(entry.parentPath, entry.name))
+    .sort();
+}
+
+export function relativeFiles(root: string, directory = root): string[] {
+  return listFiles(directory)
+    .map((path) => relative(root, path).split("\\").join("/"))
+    .sort();
+}
+
 export function listDesignFiles(root = repositoryRoot): string[] {
-  return [
-    "DESIGN.md",
-    ...readdirSync(resolve(root, "docs/design"), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => relative(root, resolve(entry.parentPath, entry.name)).split("\\").join("/")),
-  ].sort();
+  return ["DESIGN.md", ...relativeFiles(root, resolve(root, "docs/design"))];
 }

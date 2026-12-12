@@ -1,3 +1,4 @@
+import { computed } from "vue";
 import { defineSetupVue3 } from "@histoire/plugin-vue";
 import "../styles/index.scss";
 import "virtual:uno.css";
@@ -18,10 +19,8 @@ installThemeBridge();
 
 export const setupVue3 = defineSetupVue3(({ app }) => {
   app.provide(INK_ROUTER_KEY, {
-    // @ts-ignore
-    currentPath: { value: "/dashboard" },
-    // @ts-ignore
-    currentName: { value: "Dashboard" },
+    currentPath: computed(() => "/dashboard"),
+    currentName: computed(() => "Dashboard"),
   });
 
   app.use(i18n);

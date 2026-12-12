@@ -1,7 +1,7 @@
 import { makeStringProp, makeNumberProp, makeObjectProp } from "../../utils/vue-props";
 import { formControlCommonProps } from "../inkForm/inkForm";
 
-import type { JsonEditorValidation } from "./jsonSchemaService";
+import type { JsonEditorValidation } from "../jsonSchemaService";
 import type { JSONSchema } from "vscode-json-languageservice";
 
 export const inkJsonEditorProps = {

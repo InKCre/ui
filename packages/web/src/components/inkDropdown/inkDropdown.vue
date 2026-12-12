@@ -75,12 +75,9 @@ watch(
 watch(searchText, () => {
   hoveredIndex.value = 0;
 });
-watch(
-  () => props.disabled || !props.editable,
-  (value) => {
-    if (value) close();
-  },
-);
+watch(disabled, (value) => {
+  if (value) close();
+});
 watch(filteredOptions, (options) => {
   hoveredIndex.value = Math.min(hoveredIndex.value, Math.max(0, options.length - 1));
 });
@@ -95,17 +92,16 @@ function open() {
   hoveredIndex.value = Math.max(0, currentIndex.value);
   void loadOptions();
 }
-function select(option: DropdownOption) {
-  if (disabled.value || isRefreshing.value) return;
+function select(option: DropdownOption | undefined) {
+  if (!option || disabled.value || isRefreshing.value) return;
   emit("update:modelValue", option.value);
   emit("change", option.value);
   close();
   trigger.value?.focus();
 }
 function step(direction: number) {
-  if (disabled.value || isRefreshing.value || !optionsModel.value.length) return;
   const count = optionsModel.value.length;
-  select(optionsModel.value[(currentIndex.value + direction + count) % count]);
+  if (count) select(optionsModel.value[(currentIndex.value + direction + count) % count]);
 }
 async function handleKey(event: KeyboardEvent) {
   if (disabled.value || event.isComposing) return;
@@ -139,10 +135,7 @@ async function handleKey(event: KeyboardEvent) {
   } else if (event.key === "Enter" || (!fromSearch && event.key === " ")) {
     event.preventDefault();
     if (!showOptions.value) open();
-    else {
-      const option = filteredOptions.value[hoveredIndex.value];
-      if (option) select(option);
-    }
+    else select(filteredOptions.value[hoveredIndex.value]);
   } else if (
     !fromSearch &&
     event.key.length === 1 &&

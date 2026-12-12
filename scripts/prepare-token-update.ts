@@ -29,7 +29,7 @@ const generatedFiles = [
   "packages/web/styles/tokens/_sys.scss",
   "packages/web/styles/tokens/_comp.scss",
   "packages/web/styles/uno/preset-ink.ts",
-];
+] as const;
 
 function mergeValues(source: Record<string, unknown>, payload: unknown, path = ""): void {
   if (!isRecord(payload) || !Object.keys(payload).length) {
