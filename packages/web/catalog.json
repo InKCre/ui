@@ -265,7 +265,8 @@
       "apiCaveats": [
         "默认模式 update:modelValue 传出字符串，包括 nativeType=\"number\"。nativeType 控制原生输入类型。",
         "inline 模式 Enter 先更新模型再发出 confirm(string)，Escape/失焦发出 cancel 并丢弃草稿，IME Enter 不确认。",
-        "label 自动关联 id；name、required、disabled、error 及原生输入属性可用。editable=false 不允许内联编辑。"
+        "label 自动关联 id；name、required、disabled、error 及原生输入属性可用。editable=false 不允许内联编辑。",
+        "密码默认遮蔽。默认模式下 editable=false 的密码仍可通过 showPasswordToggle 控制显隐入口，不参与表单提交。内联预览由组件遮蔽，自定义插槽自行处理。"
       ],
       "commonMistakes": [
         "Do not use the inline visual mode as a substitute for explicit edit permissions."
@@ -502,7 +503,7 @@
       ],
       "composeWith": ["InkButton", "InkHeader"],
       "apiCaveats": [
-        "悬停和焦点进入显示，Escape 关闭；默认槽参数 describedby 必须传到触发控件 aria-describedby。"
+        "悬停和焦点进入显示，默认槽参数 describedby 必须传到触发控件 aria-describedby。聚焦触发控件时，只有可见且有内容的提示会消费 Escape，后续按键由外层处理。"
       ],
       "commonMistakes": [
         "Do not hide validation errors, destructive consequences, or required instructions in a tooltip."

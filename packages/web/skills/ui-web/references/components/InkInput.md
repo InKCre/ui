@@ -62,7 +62,7 @@
 - `default`: `{}`
 
 - Types exported from the package root: None
-- Story variants: `Column Layout`, `Inline Layout`, `Optional`, `Required`, `Inline Editable`, `Inline confirmation and cancellation`, `Password (Default)`, `Password with Toggle`
+- Story variants: `Column Layout`, `Inline Layout`, `Optional`, `Required`, `Inline Editable`, `Inline confirmation and cancellation`, `Password (Default)`, `只读密码与内联预览`, `Password with Toggle`
 
 
 ## API Caveats
@@ -70,6 +70,7 @@
 - 默认模式 update:modelValue 传出字符串，包括 nativeType="number"。nativeType 控制原生输入类型。
 - inline 模式 Enter 先更新模型再发出 confirm(string)，Escape/失焦发出 cancel 并丢弃草稿，IME Enter 不确认。
 - label 自动关联 id；name、required、disabled、error 及原生输入属性可用。editable=false 不允许内联编辑。
+- 密码默认遮蔽。默认模式下 editable=false 的密码仍可通过 showPasswordToggle 控制显隐入口，不参与表单提交。内联预览由组件遮蔽，自定义插槽自行处理。
 
 ## Common Mistakes
 

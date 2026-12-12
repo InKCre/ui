@@ -11,6 +11,13 @@ const dismissed = ref(false);
 const showTooltip = computed(() => !dismissed.value && (hovered.value || focused.value));
 const tooltipId = useId();
 
+function dismiss(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || !props.content || !showTooltip.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dismissed.value = true;
+}
+
 const tooltipClass = computed(() => [
   "ink-tooltip",
   `ink-tooltip--${props.position}`,
@@ -33,7 +40,7 @@ const tooltipClass = computed(() => [
       dismissed = false;
     "
     @focusout="focused = false"
-    @keydown.esc.stop="dismissed = true"
+    @keydown.esc="dismiss"
   >
     <slot :describedby="content ? tooltipId : undefined" />
 

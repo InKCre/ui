@@ -11,10 +11,14 @@ const emit = defineEmits(inkPopupEmits);
 const open = defineModel<boolean>("open", { default: false });
 
 const dialog = ref<HTMLDialogElement>();
-useNativeDialog(dialog, open, () => props.scrim);
-function requestClose() {
-  if (props.closeOnEscape) open.value = false;
-}
+const onDismiss = useNativeDialog(
+  dialog,
+  open,
+  () => props.scrim,
+  () => {
+    if (props.closeOnEscape) open.value = false;
+  },
+);
 function onBackdropClick(event: MouseEvent) {
   if (!props.scrim || event.target !== dialog.value) return;
   const rect = dialog.value.getBoundingClientRect();
@@ -55,15 +59,8 @@ const onScrimClick = () => {
       :aria-modal="scrim || undefined"
       :class="['ink-popup', positionClasses]"
       :style="positionStyles"
-      @cancel.prevent="requestClose"
-      @keydown.esc="
-        (event) => {
-          if (!scrim) {
-            event.stopPropagation();
-            requestClose();
-          }
-        }
-      "
+      @cancel="onDismiss"
+      @keydown.esc="onDismiss"
       @click="onBackdropClick"
       @close="
         () => {
