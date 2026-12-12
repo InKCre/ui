@@ -1,5 +1,11 @@
 <script setup lang="ts">
+import { ref } from "vue";
+import InkPopup from "../../src/components/inkPopup/inkPopup.vue";
 import InkTooltip from "../../src/components/inkTooltip/inkTooltip.vue";
+
+const open = ref(false);
+const modal = ref(true);
+const allowEscape = ref(true);
 </script>
 
 <template>
@@ -50,6 +56,25 @@ import InkTooltip from "../../src/components/inkTooltip/inkTooltip.vue";
           Hover (Right)
         </button>
       </InkTooltip>
+    </Variant>
+
+    <Variant title="弹层内按 Escape">
+      <label><input v-model="modal" type="checkbox" /> 模态</label>
+      <label><input v-model="allowEscape" type="checkbox" /> 允许 Escape 关闭弹层</label>
+      <button type="button" @click="open = true">打开弹层</button>
+      <InkPopup
+        v-model:open="open"
+        :scrim="modal"
+        :close-on-escape="allowEscape"
+        aria-label="退出顺序"
+      >
+        <InkTooltip v-slot="{ describedby }" content="第一次按 Escape 只隐藏提示">
+          <button type="button" :aria-describedby="describedby" @click="open = false">
+            关闭弹层
+          </button>
+        </InkTooltip>
+        <p>聚焦按钮后按两次 Escape，先隐藏提示，{{ allowEscape ? "再关闭" : "保留" }}弹层。</p>
+      </InkPopup>
     </Variant>
 
     <Variant title="Long Text">

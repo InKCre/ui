@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, nextTick } from "vue";
+import { ref, computed, nextTick, watch } from "vue";
 import { createReusableTemplate } from "@vueuse/core";
 import { inkInputProps, inkInputEmits } from "./inkInput";
 import InkField from "../inkField/inkField.vue";
@@ -18,12 +18,31 @@ const trigger = ref<HTMLButtonElement>();
 const draft = ref("");
 const showPassword = ref(false);
 
-const isPasswordField = computed(() => props.nativeType === "password");
+const isPasswordField = computed(() => props.nativeType?.toLowerCase() === "password");
+const useNativeInput = computed(() =>
+  props.type === "inline"
+    ? props.editable && isInlineEditing.value
+    : props.editable || isPasswordField.value,
+);
+const displayValue = computed(() =>
+  isPasswordField.value && props.modelValue ? "••••••••" : props.modelValue,
+);
 const shouldShowToggle = computed(
   () => isPasswordField.value && props.showPasswordToggle && props.type !== "inline",
 );
+watch(
+  [
+    shouldShowToggle,
+    () => props.disabled,
+    () => props.editable,
+    () => (props.editable ? null : props.modelValue),
+  ],
+  () => {
+    showPassword.value = false;
+  },
+);
 const effectiveType = computed(() => {
-  if (isPasswordField.value && showPassword.value) return "text";
+  if (shouldShowToggle.value && showPassword.value) return "text";
   return props.nativeType;
 });
 const passwordToggleIcon = computed(() => (showPassword.value ? "i-mdi-eye-off" : "i-mdi-eye"));
@@ -81,36 +100,25 @@ const [DefineInput, ReuseInput] = createReusableTemplate();
       }"
     >
       <input
-        v-if="editable && (type !== 'inline' || isInlineEditing)"
-        v-bind="$attrs"
+        v-if="useNativeInput"
+        v-bind="editable ? $attrs : { ...$attrs, readonly: true }"
         :id="controlId"
         ref="input"
         class="ink-input__input"
         :type="effectiveType"
-        :name="name"
+        :name="editable ? name : undefined"
         :disabled="disabled"
-        :required="required"
+        :required="editable && required"
         :aria-invalid="!!error || undefined"
         :aria-describedby="describedBy"
         :value="type === 'inline' ? draft : modelValue"
         :placeholder="placeholder"
-        @input="onInput"
+        @input="editable && onInput($event)"
         @keydown="type === 'inline' && finishEditing($event)"
         @blur="onBlur"
       />
-      <InkButton
-        v-if="shouldShowToggle"
-        native-type="button"
-        theme="subtle"
-        size="sm"
-        :icon="passwordToggleIcon"
-        :aria-label="passwordToggleLabel"
-        :aria-pressed="showPassword"
-        class="ink-input__password-toggle"
-        @click="togglePasswordVisibility"
-      />
       <button
-        v-else-if="type === 'inline' && editable && !isInlineEditing"
+        v-else-if="editable"
         v-bind="$attrs"
         :id="controlId"
         ref="trigger"
@@ -120,9 +128,21 @@ const [DefineInput, ReuseInput] = createReusableTemplate();
         :aria-describedby="describedBy"
         @click="startEditing"
       >
-        <slot>{{ modelValue || placeholder }}</slot>
+        <slot>{{ displayValue || placeholder }}</slot>
       </button>
-      <span v-else-if="!editable" :id="controlId" class="ink-input__value">{{ modelValue }}</span>
+      <span v-else :id="controlId" class="ink-input__value">{{ displayValue }}</span>
+      <InkButton
+        v-if="shouldShowToggle"
+        native-type="button"
+        theme="subtle"
+        size="sm"
+        :disabled="disabled"
+        :icon="passwordToggleIcon"
+        :aria-label="passwordToggleLabel"
+        :aria-pressed="showPassword"
+        class="ink-input__password-toggle"
+        @click="togglePasswordVisibility"
+      />
     </div>
   </DefineInput>
   <InkField

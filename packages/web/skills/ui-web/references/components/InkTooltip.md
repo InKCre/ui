@@ -48,12 +48,12 @@
 - `default`: `{ describedby: string | undefined; }`
 
 - Types exported from the package root: None
-- Story variants: `Top`, `Bottom`, `Left`, `Right`, `Long Text`
+- Story variants: `Top`, `Bottom`, `Left`, `Right`, `弹层内按 Escape`, `Long Text`
 
 
 ## API Caveats
 
-- 悬停和焦点进入显示，Escape 关闭；默认槽参数 describedby 必须传到触发控件 aria-describedby。
+- 悬停和焦点进入显示，默认槽参数 describedby 必须传到触发控件 aria-describedby。聚焦触发控件时，只有可见且有内容的提示会消费 Escape，后续按键由外层处理。
 
 ## Common Mistakes
 

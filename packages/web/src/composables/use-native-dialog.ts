@@ -4,6 +4,7 @@ export function useNativeDialog(
   element: Ref<HTMLDialogElement | undefined>,
   open: Ref<boolean>,
   modal: () => boolean,
+  requestClose: () => void,
 ) {
   let previousFocus: HTMLElement | null = null;
   watch(
@@ -28,4 +29,12 @@ export function useNativeDialog(
     dialog?.close();
     if (ownsFocus && previousFocus?.isConnected) previousFocus.focus();
   });
+
+  // 原生 cancel 可能不可取消。按下 Escape 时先交给当前层的关闭策略。
+  return function onDismiss(event: Event) {
+    if (event.defaultPrevented || (event instanceof KeyboardEvent && event.isComposing)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    requestClose();
+  };
 }

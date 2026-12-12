@@ -8,6 +8,8 @@ const inlineName = ref("原名称");
 const savedName = ref("尚未保存");
 const passwordValue = ref("");
 const passwordWithToggleValue = ref("");
+const allowReveal = ref(true);
+const inlinePassword = ref("example");
 </script>
 
 <template>
@@ -61,6 +63,19 @@ const passwordWithToggleValue = ref("");
         placeholder="Enter your password"
         layout="col"
       />
+    </Variant>
+
+    <Variant title="只读密码与内联预览">
+      <label><input v-model="allowReveal" type="checkbox" /> 允许显隐</label>
+      <InkInput
+        label="只读密码"
+        model-value="example"
+        native-type="password"
+        :editable="false"
+        :show-password-toggle="allowReveal"
+      />
+      <InkInput v-model="inlinePassword" label="内联密码" type="inline" native-type="password" />
+      <p>显示只读密码后取消允许显隐，应立即恢复遮蔽。内联输入确认或取消后仍遮蔽。</p>
     </Variant>
 
     <Variant title="Password with Toggle">
