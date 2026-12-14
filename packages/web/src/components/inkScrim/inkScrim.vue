@@ -9,7 +9,6 @@ const props = defineProps(inkScrimProps);
 const emit = defineEmits(inkScrimEmits);
 const open = defineModel<boolean>("open", { default: false });
 const dialog = ref<HTMLDialogElement>();
-useNativeDialog(dialog, open, () => true);
 
 const onScrimClick = () => {
   if (props.closeOnScrim) {
@@ -22,6 +21,14 @@ const close = () => {
   emit("close");
   open.value = false;
 };
+const onDismiss = useNativeDialog(
+  dialog,
+  open,
+  () => true,
+  () => {
+    if (props.closeOnEscape) close();
+  },
+);
 </script>
 
 <template>
@@ -33,7 +40,8 @@ const close = () => {
       aria-modal="true"
       data-testid="ink-scrim"
       @click.self="onScrimClick"
-      @cancel.prevent="closeOnEscape && close()"
+      @cancel="onDismiss"
+      @keydown.esc="onDismiss"
       @close="
         () => {
           if (!dialog?.open && open) close();
