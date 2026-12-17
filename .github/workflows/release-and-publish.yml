@@ -20,6 +20,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+      - name: Check the SwiftPM Logo consumer when affected
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: bash scripts/check-swift-logo.sh "$BASE_SHA"
+
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
         with:
           version: 11.17.0
