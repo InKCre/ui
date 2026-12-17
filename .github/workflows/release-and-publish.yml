@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Check the SwiftPM Logo consumer when affected
         env:
           BASE_SHA: ${{ github.event.before }}
@@ -52,7 +53,6 @@ jobs:
           title: "chore(release): prepare UI package release"
           github-token: ${{ steps.release-app-token.outputs.token }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Publish anonymous package download
         if: steps.changesets.outputs.hasChangesets == 'false'
