@@ -49,25 +49,32 @@ jobs:
               return
             }
 
-            const pulls = await github.rest.repos.listPullRequestsAssociatedWithCommit({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              commit_sha: run.head_sha,
-            })
-            const pull = pulls.data.find((candidate) =>
-              candidate.state === 'open' &&
-              candidate.base.ref === 'main' &&
-              candidate.head.sha === run.head_sha &&
-              candidate.head.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`
-            )
-            if (!pull) {
-              if (pulls.data.some((p) => p.head.ref === run.head_branch &&
-                  p.head.repo?.full_name === run.head_repository.full_name &&
-                  p.base.ref === 'main' && (p.state === 'closed' || p.head.sha !== run.head_sha))) {
+            const repo = run.head_repository.full_name
+            // A force-pushed Version PR can lose its old commit association.
+            // Prefer the PR linked to this run and always check its current head.
+            const links = run.pull_requests
+            if (links.length > 1) throw new Error('Ambiguous preview PR.')
+            if (!links.length) {
+              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+                ...context.repo, commit_sha: run.head_sha,
+              })
+              if (data.some((p) => p.head.ref === run.head_branch &&
+                  p.head.repo?.full_name === repo && p.base.ref === 'main' &&
+                  (p.state === 'closed' || p.head.sha !== run.head_sha))) {
                 core.notice('The pull request closed or moved to another commit.')
                 return
               }
-              core.setFailed('Run is not the exact head of an eligible internal pull request.')
+              throw new Error('Missing preview PR association.')
+            }
+            const { data: pull } = await github.rest.pulls.get({
+              ...context.repo, pull_number: links[0].number,
+            })
+            if (pull.base.ref !== 'main' || pull.base.repo.full_name !== repo ||
+                pull.head.repo?.full_name !== repo || pull.head.ref !== run.head_branch) {
+              throw new Error('Unexpected preview PR identity.')
+            }
+            if (pull.state !== 'open' || pull.head.sha !== run.head_sha) {
+              core.notice('The pull request closed or moved to another commit.')
               return
             }
 
