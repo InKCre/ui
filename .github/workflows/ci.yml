@@ -28,6 +28,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check the SwiftPM Logo consumer when affected
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/check-swift-logo.sh "$BASE_SHA"
+
       - name: Install the pinned pnpm release
         uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
         with:
