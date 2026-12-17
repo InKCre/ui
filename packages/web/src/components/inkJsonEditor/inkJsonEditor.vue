@@ -10,9 +10,9 @@ import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import { closeBrackets, closeBracketsKeymap, autocompletion } from "@codemirror/autocomplete";
 import {
   createJsonService,
-  SCHEMA_RESOLVE_ERROR,
+  validateDocument,
   type JsonEditorValidation,
-} from "./jsonSchemaService";
+} from "../jsonSchemaService";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { TextDocument } from "vscode-languageserver-textdocument";
 
@@ -71,9 +71,8 @@ async function validate(text: string) {
     identity,
     text,
   );
-  const jsonDoc = service.parseJSONDocument(doc);
   try {
-    const results = await service.doValidation(doc, jsonDoc);
+    const { diagnostics: results, state, failure } = await validateDocument(service, doc);
     if (identity !== request || !editorView) return;
     const diagnostics: Diagnostic[] = results.map((result) => ({
       from: doc.offsetAt(result.range.start),
@@ -81,27 +80,13 @@ async function validate(text: string) {
       severity: result.severity === 1 ? "error" : "warning",
       message: result.message,
     }));
-    try {
-      JSON.parse(text);
-    } catch (error) {
-      if (!diagnostics.length)
-        diagnostics.push({
-          from: 0,
-          to: text.length,
-          severity: "error",
-          message: error instanceof Error ? error.message : String(error),
-        });
-    }
-    const schemaFailure = results.find((result) => result.code === SCHEMA_RESOLVE_ERROR);
-
     editorView.dispatch(setDiagnostics(editorView.state, diagnostics));
     report({
       text,
-      status: schemaFailure ? "error" : diagnostics.length ? "invalid" : "valid",
-      valid: diagnostics.length === 0,
+      ...state,
       messages: diagnostics.map((item) => item.message),
     });
-    if (schemaFailure) emit("error", new Error(schemaFailure.message));
+    if (failure) emit("error", new Error(failure.message));
   } catch (error) {
     if (identity !== request || !editorView) return;
     report({

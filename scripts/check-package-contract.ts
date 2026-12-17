@@ -16,9 +16,10 @@ import { spawnSync } from "node:child_process";
 import * as sass from "sass";
 import { verifyLogoPack } from "./lib/logo-pack.js";
 import {
-  readComponentManifest,
   readPackageManifest,
   listDesignFiles,
+  listFiles,
+  relativeFiles,
   repositoryRoot,
   resolveWebPackageRoot,
 } from "./lib/ui-package.js";
@@ -36,7 +37,6 @@ interface PublishedPackageManifest {
 
 const packageRoot = resolveWebPackageRoot();
 const packageManifest = readPackageManifest(packageRoot);
-const publicComponents = readComponentManifest(packageRoot);
 const designFiles = listDesignFiles();
 const targetPackageName = packageManifest.name;
 const temporaryRoot = mkdtempSync(join(tmpdir(), "inkcre-ui-contract-"));
@@ -63,17 +63,21 @@ function run(
   return result.stdout ?? "";
 }
 
+function captures(text: string, pattern: RegExp) {
+  return [...text.matchAll(pattern)].flatMap((match) => match.slice(1));
+}
+
 function assertNoDeclarationLeaks(
   packedRoot: string,
   packedManifest: PublishedPackageManifest,
 ): void {
-  const declarationFiles = readdirSync(resolve(packedRoot, "dist"), {
-    recursive: true,
-    withFileTypes: true,
-  })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".d.ts"))
-    .map((entry) => resolve(entry.parentPath, entry.name));
-
+  const declarationFiles = listFiles(resolve(packedRoot, "dist")).filter((path) =>
+    path.endsWith(".d.ts"),
+  );
+  const declaredDependencies = new Set([
+    ...Object.keys(packedManifest.dependencies ?? {}),
+    ...Object.keys(packedManifest.peerDependencies ?? {}),
+  ]);
   for (const declarationFile of declarationFiles) {
     const declaration = readFileSync(declarationFile, "utf8");
     if (
@@ -84,17 +88,14 @@ function assertNoDeclarationLeaks(
       throw new Error(`Declaration leaks workspace paths: ${declarationFile}`);
     }
 
-    const moduleSpecifiers = [
-      ...declaration.matchAll(/(?:from\s+|import\s*\()\s*["']([^"']+)["']/g),
-      ...declaration.matchAll(/import\s+["']([^"']+)["']/g),
-    ].map((match) => match[1]);
+    const moduleSpecifiers = captures(
+      declaration,
+      /(?:from\s+|import\s*\(\s*|import\s+)["']([^"']+)["']/g,
+    );
     const relativeSpecifiers = [
       ...moduleSpecifiers.filter((specifier) => specifier.startsWith(".")),
-      ...[...declaration.matchAll(/<reference\s+path=["'](\.[^"']+)["']/g)].map(
-        (match) => match[1],
-      ),
+      ...captures(declaration, /<reference\s+path=["'](\.[^"']+)["']/g),
     ];
-
     for (const specifier of relativeSpecifiers) {
       const target = resolve(dirname(declarationFile), specifier);
       const candidates = [
@@ -115,16 +116,10 @@ function assertNoDeclarationLeaks(
       }
     }
 
-    const declaredDependencies = new Set([
-      ...Object.keys(packedManifest.dependencies ?? {}),
-      ...Object.keys(packedManifest.peerDependencies ?? {}),
-    ]);
     for (const specifier of moduleSpecifiers.filter(
       (candidate) => !candidate.startsWith(".") && !candidate.startsWith("node:"),
     )) {
-      const dependency = specifier.startsWith("@")
-        ? specifier.split("/").slice(0, 2).join("/")
-        : specifier.split("/")[0];
+      const dependency = specifier.split("/", specifier.startsWith("@") ? 2 : 1).join("/");
       if (!declaredDependencies.has(dependency)) {
         throw new Error(
           `Declaration imports an undeclared package dependency: ${declarationFile} -> ${dependency}`,
@@ -132,13 +127,6 @@ function assertNoDeclarationLeaks(
       }
     }
   }
-}
-
-function listFiles(root: string): string[] {
-  return readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => resolve(entry.parentPath, entry.name))
-    .sort();
 }
 
 function assertSkillTree(packedRoot: string): void {
@@ -149,8 +137,8 @@ function assertSkillTree(packedRoot: string): void {
   if (existsSync(resolve(packedRoot, "agent-skills"))) {
     throw new Error("Packed artifact still exposes the retired agent-skills path");
   }
-  if (existsSync(resolve(packedRoot, "skill.seed.json"))) {
-    throw new Error("Packed artifact exposes maintainer-only skill.seed.json");
+  if (existsSync(resolve(packedRoot, "catalog.json"))) {
+    throw new Error("Packed artifact exposes maintainer-only catalog.json");
   }
   if (markdownFiles.length === 0) {
     throw new Error("Packed artifact contains no UI skill Markdown");
@@ -162,10 +150,8 @@ function assertSkillTree(packedRoot: string): void {
       throw new Error(`Packed skill leaks repository paths: ${markdownFile}`);
     }
 
-    const markdownTargets = [...content.matchAll(/\]\(([^)]+\.md)\)/g)].map((match) => match[1]);
-    const routedTargets = [...content.matchAll(/`(references\/[^`*]+\.md)`/g)].map(
-      (match) => match[1],
-    );
+    const markdownTargets = captures(content, /\]\(([^)]+\.md)\)/g);
+    const routedTargets = captures(content, /`(references\/[^\x60*]+\.md)`/g);
     const targets = [
       ...markdownTargets.map((target) => resolve(dirname(markdownFile), target)),
       ...routedTargets.map((target) => resolve(skillRoot, target)),
@@ -189,7 +175,8 @@ try {
   run("pnpm", ["--filter", packageManifest.name, "pack", "--pack-destination", sourcePackRoot]);
 
   const tarballs = readdirSync(sourcePackRoot).filter((file) => file.endsWith(".tgz"));
-  if (tarballs.length !== 1) {
+  const [tarball] = tarballs;
+  if (!tarball || tarballs.length !== 1) {
     throw new Error(`Expected one package tarball, found ${tarballs.length}`);
   }
 
@@ -203,7 +190,7 @@ try {
         private: true,
         type: "module",
         dependencies: {
-          [targetPackageName]: `file:${resolve(sourcePackRoot, tarballs[0])}`,
+          [targetPackageName]: `file:${resolve(sourcePackRoot, tarball)}`,
           vue: "3.5.25",
         },
         devDependencies: {
@@ -236,12 +223,7 @@ try {
     );
   }
   assert.deepEqual(
-    readdirSync(packedLogo, { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) =>
-        relative(packedLogo, resolve(entry.parentPath, entry.name)).split("\\").join("/"),
-      )
-      .sort(),
+    relativeFiles(packedLogo),
     logoInventory.files,
     "The npm package must contain only the declared consumer assets",
   );
@@ -303,14 +285,9 @@ try {
     throw new Error("Published CSS and Sass side effects are not declared");
   }
 
-  const packedFiles = readdirSync(packedRoot, {
-    recursive: true,
-    withFileTypes: true,
-  });
   if (
-    packedFiles.some(
-      (entry) =>
-        entry.isFile() && (entry.name.endsWith(".vue") || entry.parentPath.includes("/src/")),
+    relativeFiles(packedRoot).some(
+      (file) => file.endsWith(".vue") || file.includes("/src/") || file.startsWith("src/"),
     )
   ) {
     throw new Error("Packed artifact exposes unintended runtime source files");
@@ -351,12 +328,12 @@ try {
     ...designFiles.filter((file) => file.endsWith(".md")),
   ]) {
     const content = readFileSync(resolve(packedRoot, file), "utf8");
-    for (const match of content.matchAll(/\]\(([^)]+)\)/g)) {
-      if (/^(?:https?:|#)/.test(match[1])) continue;
-      const target = resolve(dirname(resolve(packedRoot, file)), match[1].split("#")[0]);
+    for (const link of captures(content, /\]\(([^)]+)\)/g)) {
+      if (/^(?:https?:|#)/.test(link)) continue;
+      const target = resolve(dirname(resolve(packedRoot, file)), link.replace(/#.*/, ""));
       assert.ok(
         !relative(packedRoot, target).startsWith("..") && existsSync(target),
-        `Broken packed documentation link: ${file} -> ${match[1]}`,
+        `Broken packed documentation link: ${file} -> ${link}`,
       );
     }
   }
@@ -406,8 +383,8 @@ try {
     resolve(packedRoot, "skills/ui-web/references/composition-recipes.md"),
     "utf8",
   );
-  const shippedExamples = [...recipeReference.matchAll(/```vue\n([\s\S]*?)\n```/g)].map((match) =>
-    match[1].trim(),
+  const shippedExamples = captures(recipeReference, /```vue\n([\s\S]*?)\n```/g).map((example) =>
+    example.trim(),
   );
   for (const file of ["SettingsForm.vue", "HostIntegration.vue", "JsonConfiguration.vue"]) {
     const source = readFileSync(resolve(packageRoot, "stories/recipes", file), "utf8").trim();
@@ -527,12 +504,6 @@ type ImageErrorMatches = Assert<Equal<InkImageErrorPayload, Parameters<NonNullab
     { cwd: consumerRoot },
   );
 
-  const componentName = publicComponents.find(
-    (component) => component.source === "inkButton",
-  )?.name;
-  if (!componentName) {
-    throw new Error("Public InkButton component is missing");
-  }
   run(
     process.execPath,
     [
@@ -545,7 +516,7 @@ const localeModule = await import(${JSON.stringify(`${targetPackageName}/locales
 const { createGenerator, presetWind3 } = await import("unocss");
 const { default: assert } = await import("node:assert/strict");
 const unoModule = await import(${JSON.stringify(`${targetPackageName}/uno`)});
-if (!root.default?.install || !root[${JSON.stringify(componentName)}] || !root.version) {
+if (!root.default?.install || !root.InkButton || !root.version) {
   throw new Error("Root entry is incomplete");
 }
 if (typeof utilities.useOptionalVModel !== "function") {

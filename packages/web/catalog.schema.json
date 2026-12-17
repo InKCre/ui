@@ -5,27 +5,27 @@
   "additionalProperties": false,
   "required": ["components"],
   "properties": {
+    "$schema": {},
+    "skill": {},
     "components": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^Ink[A-Z][A-Za-z0-9]+$"
+      },
+      "additionalProperties": {
         "type": "object",
-        "additionalProperties": false,
-        "required": ["name", "source", "category"],
+        "required": ["category", "intent", "preferWhen", "avoidWhen", "composeWith"],
         "properties": {
-          "name": {
-            "type": "string",
-            "pattern": "^Ink[A-Z][A-Za-z0-9]+$"
-          },
-          "source": {
-            "type": "string",
-            "pattern": "^ink[A-Z][A-Za-z0-9]+$"
-          },
           "category": {
             "enum": ["controls", "feedback", "forms", "media", "overlays", "specialized"]
           }
         }
       }
-    }
+    },
+    "recipes": {},
+    "integration": {},
+    "styling": {},
+    "commonMistakes": {}
   }
 }

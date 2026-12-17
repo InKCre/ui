@@ -1,72 +1,27 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { components } from "./lib/components.js";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { readComponentManifest, resolveWebPackageRoot } from "./lib/ui-package.js";
+import { listFiles, resolveWebPackageRoot } from "./lib/ui-package.js";
 
 const packageRoot = resolveWebPackageRoot();
 const storiesRoot = resolve(packageRoot, "stories");
-const components = readComponentManifest(packageRoot);
-const expectedStories = new Map(
-  components.map((component) => [
-    resolve(storiesRoot, component.category, `${component.source}.story.vue`),
-    component,
-  ]),
-);
-const expectedDocumentation = new Set(
-  components.map((component) =>
-    resolve(storiesRoot, component.category, `${component.source}.story.md`),
-  ),
-);
-
-const actualStories = readdirSync(storiesRoot, {
-  recursive: true,
-  withFileTypes: true,
-})
-  .filter((entry) => entry.isFile() && entry.name.endsWith(".story.vue"))
-  .map((entry) => resolve(entry.parentPath, entry.name));
-const actualDocumentation = readdirSync(storiesRoot, {
-  recursive: true,
-  withFileTypes: true,
-})
-  .filter((entry) => entry.isFile() && entry.name.endsWith(".story.md"))
-  .map((entry) => resolve(entry.parentPath, entry.name));
-
+const files = new Set(listFiles(storiesRoot).filter((path) => /\.story\.(vue|md)$/.test(path)));
 const errors: string[] = [];
-
-for (const [storyPath, component] of expectedStories) {
-  if (!existsSync(storyPath)) {
-    errors.push(`Missing story for ${component.name}: ${storyPath}`);
+for (const { name, category, source } of components) {
+  const base = resolve(storiesRoot, category, source + ".story");
+  const storyPath = base + ".vue";
+  if (!files.delete(base + ".md")) errors.push("Missing story documentation: " + base + ".md");
+  if (!files.delete(storyPath)) {
+    errors.push(`Missing story for ${name}: ${storyPath}`);
     continue;
   }
-
   const story = readFileSync(storyPath, "utf8");
-  const expectedCategory = component.category[0].toUpperCase() + component.category.slice(1);
-  if (!story.includes(`title="${expectedCategory}/`)) {
-    errors.push(`${component.name} story must use the ${expectedCategory} category`);
-  }
-  if (!/<Variant\b/.test(story)) {
-    errors.push(`${component.name} story has no variants`);
-  }
+  const expectedCategory = category.charAt(0).toUpperCase() + category.slice(1);
+  if (!story.includes(`title="${expectedCategory}/`))
+    errors.push(`${name} story must use the ${expectedCategory} category`);
+  if (!/<Variant\b/.test(story)) errors.push(`${name} story has no variants`);
 }
-
-for (const documentationPath of expectedDocumentation) {
-  if (!existsSync(documentationPath)) {
-    errors.push(`Missing story documentation: ${documentationPath}`);
-  }
-}
-
-for (const storyPath of actualStories) {
-  if (!expectedStories.has(storyPath)) {
-    errors.push(`Story is not declared by component-manifest.json: ${storyPath}`);
-  }
-}
-
-for (const documentationPath of actualDocumentation) {
-  if (!expectedDocumentation.has(documentationPath)) {
-    errors.push(
-      `Story documentation is not declared by component-manifest.json: ${documentationPath}`,
-    );
-  }
-}
+for (const file of files) errors.push(`Story file is not declared by catalog.json: ${file}`);
 
 if (errors.length > 0) {
   process.stderr.write(`${errors.join("\n")}\n`);

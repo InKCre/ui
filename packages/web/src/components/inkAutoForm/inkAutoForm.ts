@@ -1,7 +1,7 @@
 import type { PropType } from "vue";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import type { LanguageService } from "vscode-json-languageservice";
-import { SCHEMA_RESOLVE_ERROR } from "../inkJsonEditor/jsonSchemaService";
+import { validateDocument, type ValidationState } from "../jsonSchemaService";
 import { makeStringProp, makeObjectProp } from "../../utils/vue-props";
 
 export type FieldLayout = "inline" | "col" | "row";
@@ -41,17 +41,12 @@ export interface JSONSchemaProperty {
   [key: string]: unknown;
 }
 
-export interface FieldComponentMapping {
-  component: string;
-  props: Record<string, any>;
-}
-
 export const inkAutoFormProps = {
   schema: {
     type: Object as PropType<JSONSchema>,
     required: true,
   },
-  formData: makeObjectProp<Record<string, any>>({}),
+  formData: makeObjectProp<Record<string, unknown>>({}),
   layout: makeStringProp<FieldLayout>("col"),
   embedded: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
@@ -80,14 +75,14 @@ export function resolveFormSchema(
       )
     )
       return null;
+    const editable = property.anyOf.find(
+      (branch) => branch.type === "string" && branch.const === undefined,
+    );
     if (
+      editable &&
       property.anyOf.length === 2 &&
-      property.anyOf.some((branch) => branch.const === "") &&
-      property.anyOf.some((branch) => branch.type === "string" && branch.const === undefined)
+      property.anyOf.some((branch) => branch.const === "")
     ) {
-      const editable = property.anyOf.find(
-        (branch) => branch.type === "string" && branch.const === undefined,
-      )!;
       return {
         ...editable,
         title: property.title ?? editable.title,
@@ -95,7 +90,7 @@ export function resolveFormSchema(
       };
     }
     const nonNull = property.anyOf.filter((branch) => branch.type !== "null");
-    if (nonNull.length !== 1 || nonNull.length === property.anyOf.length) return null;
+    if (!nonNull[0] || nonNull.length !== 1 || property.anyOf.length === 1) return null;
     const resolved = resolveFormSchema(nonNull[0], root, visited);
     return resolved
       ? { ...resolved, title: property.title ?? resolved.title, nullable: true }
@@ -121,14 +116,12 @@ export function canRenderJsonSchema(schema: unknown): schema is JSONSchema {
   )
     return false;
   if (Object.keys(root.properties).length === 0) return false;
+  const unsupported = (node: JSONSchema | JSONSchemaProperty) =>
+    ["oneOf", "allOf", "if", "then", "else", "patternProperties"].some((key) => key in node);
   function supported(raw: unknown, depth: number): boolean {
     if (depth > 16 || !raw || typeof raw !== "object" || Array.isArray(raw)) return false;
     const property = resolveFormSchema(raw as JSONSchemaProperty, root);
-    if (!property) return false;
-    if (
-      ["oneOf", "allOf", "if", "then", "else", "patternProperties"].some((key) => key in property)
-    )
-      return false;
+    if (!property || unsupported(property)) return false;
     if (property.type === "object")
       return (
         !!property.properties &&
@@ -138,9 +131,9 @@ export function canRenderJsonSchema(schema: unknown): schema is JSONSchema {
     if (property.type === "array") return !!property.items && supported(property.items, depth + 1);
     return ["string", "number", "integer", "boolean"].includes(String(property.type));
   }
-  if (["oneOf", "allOf", "if", "then", "else", "patternProperties"].some((key) => key in root))
-    return false;
-  return Object.values(root.properties).every((property) => supported(property, 0));
+  return (
+    !unsupported(root) && Object.values(root.properties).every((property) => supported(property, 0))
+  );
 }
 
 export function initialFormValue(raw: JSONSchemaProperty, root: JSONSchema): unknown {
@@ -177,89 +170,35 @@ export function schemaFieldLabel(key: string): string {
 export const inkAutoFormEmits = {
   validation: (_result: FormValidation) => true,
   error: (_error: unknown) => true,
-  "update:formData": (_value: Record<string, any>) => true,
+  "update:formData": (_value: Record<string, unknown>) => true,
 } as const;
 
-export function mapSchemaPropertyToComponent(property: JSONSchemaProperty): FieldComponentMapping {
-  const { type, enum: enumValues, format, maxLength } = property;
+type Field =
+  | { kind: "switch" | "textarea" }
+  | { kind: "select"; options: { label: string; value: string | number }[] }
+  | { kind: "picker"; type: "date" | "time" | "datetime" }
+  | { kind: "input"; nativeType?: "password"; inputmode?: "numeric" | "decimal" };
 
-  if (type === "boolean") {
-    return {
-      component: "inkSwitch",
-      props: {},
-    };
+export function fieldFor({ type, enum: choices, format, maxLength }: JSONSchemaProperty): Field {
+  if (type === "boolean") return { kind: "switch" };
+  if (type === "number" || type === "integer")
+    return { kind: "input", inputmode: type === "integer" ? "numeric" : "decimal" };
+  if (type === "string") {
+    const options = choices?.filter((v) => typeof v === "string" || typeof v === "number");
+    if (options?.length)
+      return { kind: "select", options: options.map((value) => ({ label: String(value), value })) };
+    if (format === "password") return { kind: "input", nativeType: "password" };
+    if (format === "date" || format === "time" || format === "date-time" || format === "datetime")
+      return { kind: "picker", type: format === "date-time" ? "datetime" : format };
+    if (maxLength && maxLength > 100) return { kind: "textarea" };
   }
-
-  if (type === "string" && enumValues && enumValues.length > 0) {
-    return {
-      component: "inkDropdown",
-      props: {
-        options: enumValues.map((val) => ({
-          label: String(val),
-          value: val,
-        })),
-      },
-    };
-  }
-
-  if (type === "string" && format === "password") {
-    return {
-      component: "inkInput",
-      props: {
-        nativeType: "password",
-        showPasswordToggle: true,
-      },
-    };
-  }
-
-  if (type === "string" && format && ["date", "time", "date-time", "datetime"].includes(format)) {
-    const pickerType =
-      format === "date-time" || format === "datetime"
-        ? "datetime"
-        : format === "time"
-          ? "time"
-          : "date";
-    return {
-      component: "inkPicker",
-      props: {
-        type: pickerType,
-      },
-    };
-  }
-
-  if (type === "string" && maxLength && maxLength > 100) {
-    return {
-      component: "inkTextarea",
-      props: {
-        rows: 3,
-      },
-    };
-  }
-
-  if (type === "number" || type === "integer") {
-    return {
-      component: "inkInput",
-      props: {
-        nativeType: "text",
-        inputmode: type === "integer" ? "numeric" : "decimal",
-      },
-    };
-  }
-
-  return {
-    component: "inkInput",
-    props: {
-      type: "default",
-    },
-  };
+  return { kind: "input" };
 }
 
-export interface FormValidation {
-  valid: boolean;
-  status: "pending" | "valid" | "invalid" | "error";
+export type FormValidation = ValidationState & {
   errors: Record<string, string[]>;
   rootErrors: string[];
-}
+};
 
 export async function validateFormData(
   formData: Record<string, unknown>,
@@ -271,26 +210,16 @@ export async function validateFormData(
     0,
     JSON.stringify(formData, null, 2),
   );
-  const jsonDocument = service.parseJSONDocument(doc);
-  const diagnostics = await service.doValidation(doc, jsonDocument);
+  const { json, diagnostics, state } = await validateDocument(service, doc);
   const errors: Record<string, string[]> = Object.create(null);
   const rootErrors: string[] = [];
   for (const diagnostic of diagnostics) {
-    let node = jsonDocument.getNodeFromOffset(doc.offsetAt(diagnostic.range.start));
-    while (node?.parent && node.parent !== jsonDocument.root) node = node.parent;
+    let node = json.getNodeFromOffset(doc.offsetAt(diagnostic.range.start));
+    while (node?.parent && node.parent !== json.root) node = node.parent;
     if (node?.type === "property") (errors[node.keyNode.value] ??= []).push(diagnostic.message);
     else rootErrors.push(diagnostic.message);
   }
-  return {
-    valid: diagnostics.length === 0,
-    status: diagnostics.some((item) => item.code === SCHEMA_RESOLVE_ERROR)
-      ? "error"
-      : diagnostics.length
-        ? "invalid"
-        : "valid",
-    errors,
-    rootErrors,
-  };
+  return { ...state, errors, rootErrors };
 }
 
 export function parseFieldDate(value: unknown, format?: string): Date | null {

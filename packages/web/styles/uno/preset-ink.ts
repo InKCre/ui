@@ -190,7 +190,7 @@ export const presetInk = () => ({
         const value = spaces[space as keyof typeof spaces];
         if (!value) return;
 
-        const props = spaceProps[prop];
+        const props = spaceProps[prop!];
         if (!props) return;
 
         const result: Record<string, string> = {};
@@ -208,7 +208,7 @@ export const presetInk = () => ({
         const value = sizes[size as keyof typeof sizes];
         if (!value) return;
 
-        const cssProp = sizeProps[prop];
+        const cssProp = sizeProps[prop!];
         if (!cssProp) return;
 
         return { [cssProp]: value };

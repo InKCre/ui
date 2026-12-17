@@ -20,39 +20,38 @@ function readMigration(root: string) {
   let offset = 0;
   let fence = "";
   for (const line of source.split(/(?<=\n)/)) {
-    const delimiter = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    const delimiter = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
     if (fence) {
-      const closing = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*\r?\n?$/);
-      if (closing?.[1][0] === fence[0] && closing[1].length >= fence.length) fence = "";
+      if (delimiter?.startsWith(fence) && line.trim() === delimiter) fence = "";
     } else if (delimiter) {
-      fence = delimiter[1];
+      fence = delimiter;
     } else {
-      const heading = line.match(/^## (.+?)\r?\n?$/);
-      if (heading) headings.push({ title: heading[1], start: offset, end: offset + line.length });
+      const heading = line.match(/^## (.+?)\r?\n?$/)?.[1];
+      if (heading) headings.push({ title: heading, start: offset, end: offset + line.length });
     }
     offset += line.length;
   }
   if (fence) throw new Error("MIGRATION.md 存在未闭合的代码块，无法确认迁移章节边界");
   const pending = headings.filter(({ title }) => title === "下一版本");
-  if (pending.length !== 1 || pending[0] !== headings[0]) {
+  if (!pending[0] || pending.length !== 1 || pending[0] !== headings[0]) {
     throw new Error("MIGRATION.md 必须以唯一的二级标题「下一版本」作为第一个章节");
   }
   const historyVersions = headings.slice(1).map(({ title }) => {
     const match = title.match(/^(\d+\.\d+\.(?:\d+|x))(?=[:：\s]|$)/);
-    if (!match) throw new Error(`迁移历史标题必须标明版本；待定小节请使用三级标题：${title}`);
+    if (!match?.[1]) throw new Error(`迁移历史标题必须标明版本；待定小节请使用三级标题：${title}`);
     return match[1];
   });
   const start = pending[0].end;
   const end = headings[1]?.start ?? source.length;
   const section = source.slice(start, end);
   const baseline = section.match(/^\s*<!-- migration-base: ([^\s]+) -->\r?\n/);
-  if (!baseline || (section.match(/<!-- migration-base:/g) ?? []).length !== 1) {
+  if (!baseline?.[1] || (section.match(/<!-- migration-base:/g) ?? []).length !== 1) {
     throw new Error("下一版本区必须以唯一的 <!-- migration-base: x.y.z --> 标记开始");
   }
   const base = versionParts(baseline[1]);
   const current = versionParts(version);
-  const firstDifference = base.findIndex((part, index) => part !== current[index]);
-  if (firstDifference >= 0 && base[firstDifference] > current[firstDifference]) {
+  const difference = base.map((part, i) => part - current[i]!).find((delta) => delta !== 0);
+  if (difference && difference > 0) {
     throw new Error(`迁移基准 ${baseline[1]} 高于包版本 ${version}，请检查版本与文档`);
   }
   const body = section.slice(baseline[0].length).trim();

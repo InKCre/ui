@@ -30,12 +30,12 @@ function fixture(t: TestContext, body = "### 保存流程\n\n升级后复核保�
     resolve(packageRoot, "package.json"),
     JSON.stringify({ name: "@inkcre/ui-web", version: "1.0.0" }),
   );
-  fs.writeFileSync(resolve(packageRoot, "component-manifest.json"), '{"components":[]}');
+  fs.writeFileSync(resolve(packageRoot, "catalog.json"), '{"components":{}}');
   fs.copyFileSync(
     resolve(repositoryRoot, ".changeset/config.json"),
     resolve(root, ".changeset/config.json"),
   );
-  for (const file of ["build-package-metadata.ts", "lib/ui-package.ts"]) {
+  for (const file of ["build-package-metadata.ts", "lib/ui-package.ts", "lib/components.ts"]) {
     fs.copyFileSync(resolve(repositoryRoot, "scripts", file), resolve(root, "scripts", file));
   }
   if (changeset) {

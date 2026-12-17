@@ -1,3 +1,5 @@
+import catalog from "../packages/web/catalog.json" with { type: "json" };
+import { components } from "./lib/components.js";
 import {
   copyFileSync,
   existsSync,
@@ -7,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { createChecker, type ComponentMeta } from "vue-component-meta";
 import {
   propDefault,
@@ -17,11 +19,10 @@ import {
 } from "./lib/component-api.js";
 import {
   repositoryRoot,
-  readComponentManifest,
   readPackageManifest,
   listDesignFiles,
+  relativeFiles,
   resolveWebPackageRoot,
-  type PublicComponent,
 } from "./lib/ui-package.js";
 
 const GENERATED_HEADER =
@@ -30,184 +31,74 @@ const packageRoot = resolveWebPackageRoot();
 const packageManifest = readPackageManifest(packageRoot);
 const componentsRoot = resolve(packageRoot, "src/components");
 const storiesRoot = resolve(packageRoot, "stories");
-const seedPath = resolve(packageRoot, "skill.seed.json");
 const outputRoot = resolve(packageRoot, "skills/ui-web");
 const checkMode = process.argv.includes("--check");
 
-interface ComponentSeed {
-  intent: string[];
-  preferWhen: string[];
-  avoidWhen: string[];
-  composeWith: string[];
-  apiCaveats?: string[];
-  commonMistakes?: string[];
-  publicTypes?: string[];
-}
-
-interface RecipeSeed {
-  exampleFile?: string;
-  example?: string;
-  name: string;
-  intent: string;
-  components: string[];
-  steps: string[];
-  caveats?: string[];
-}
-
-interface SkillSeed {
-  skill: {
-    name: string;
-    description: string;
-    title: string;
-    quickSelection: Record<string, string>;
-    rules: string[];
-    avoid: string[];
-  };
-  components: Record<string, ComponentSeed>;
-  recipes: RecipeSeed[];
-  integration: {
-    rules: string[];
-    router: string[];
-    i18n: string[];
-  };
-  styling: {
-    rules: string[];
-    tokenLayers: string[];
-  };
-  commonMistakes: string[];
-}
-
-interface ComponentModel extends PublicComponent {
-  intent: string[];
-  preferWhen: string[];
-  avoidWhen: string[];
-  composeWith: string[];
-  apiCaveats: string[];
-  commonMistakes: string[];
-  publicTypes: string[];
-  api: ComponentMeta;
-  typeDefinitions: string[];
-  storyVariants: string[];
-}
-
-interface SkillModel {
-  packageName: string;
-  packageVersion: string;
-  skill: SkillSeed["skill"];
-  components: ComponentModel[];
-  recipes: RecipeSeed[];
-  integration: SkillSeed["integration"];
-  styling: SkillSeed["styling"];
-  commonMistakes: string[];
-}
+type SkillModel = ReturnType<typeof buildModel>;
+type ComponentModel = SkillModel["components"][number];
 
 function readText(path: string): string {
   return readFileSync(path, "utf8");
 }
 
-function readTextIfPresent(path: string): string {
-  return existsSync(path) ? readText(path) : "";
-}
-
 function extractStoryVariants(source: string): string[] {
   return [
     ...new Set(
-      [...source.matchAll(/<Variant\b[^>]*\btitle=["']([^"']+)["']/g)].map((match) => match[1]),
+      [...source.matchAll(/<Variant\b[^>]*\btitle=["']([^"']+)["']/g)].flatMap((match) =>
+        match.slice(1),
+      ),
     ),
   ];
 }
 
-function assertStringArray(value: unknown, label: string): asserts value is string[] {
-  if (!Array.isArray(value) || value.some((entry) => typeof entry !== "string")) {
-    throw new Error(`${label} must be an array of strings`);
-  }
+function definitionsIn(directory: string) {
+  return readdirSync(directory)
+    .filter((file) => file.endsWith(".ts"))
+    .flatMap((file) => [...typeDeclarations(readText(resolve(directory, file)), file)]);
 }
 
-function validateSeed(seed: SkillSeed, publicComponents: PublicComponent[]): void {
-  if (seed.skill.name !== "ui-web") {
-    throw new Error('skill.seed.json must define the canonical "ui-web" skill');
+function buildModel() {
+  if (catalog.skill.name !== "ui-web") throw new Error("Expected the ui-web skill");
+  for (const name of [
+    ...components.flatMap((item) => item.composeWith),
+    ...catalog.recipes.flatMap((recipe) => recipe.components),
+  ]) {
+    if (!Object.hasOwn(catalog.components, name))
+      throw new Error(`Unknown public component: ${name}`);
   }
-
-  const publicNames = new Set(publicComponents.map((component) => component.name));
-  const seedNames = new Set(Object.keys(seed.components));
-  const missing = [...publicNames].filter((name) => !seedNames.has(name));
-  const unknown = [...seedNames].filter((name) => !publicNames.has(name));
-
-  if (missing.length > 0 || unknown.length > 0) {
-    throw new Error(
-      [
-        missing.length > 0 ? `Missing component seeds: ${missing.join(", ")}` : "",
-        unknown.length > 0 ? `Unknown component seeds: ${unknown.join(", ")}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n"),
-    );
-  }
-
-  for (const [name, component] of Object.entries(seed.components)) {
-    assertStringArray(component.intent, `${name}.intent`);
-    assertStringArray(component.preferWhen, `${name}.preferWhen`);
-    assertStringArray(component.avoidWhen, `${name}.avoidWhen`);
-    assertStringArray(component.composeWith, `${name}.composeWith`);
-
-    for (const partner of component.composeWith) {
-      if (!publicNames.has(partner)) {
-        throw new Error(`${name}.composeWith references non-public ${partner}`);
-      }
-    }
-  }
-
-  for (const recipe of seed.recipes) {
-    if (recipe.exampleFile && !/^[A-Z][A-Za-z0-9]*\.vue$/.test(recipe.exampleFile)) {
-      throw new Error(`Invalid recipe source: ${recipe.exampleFile}`);
-    }
-    for (const component of recipe.components) {
-      if (!publicNames.has(component)) {
-        throw new Error(`Recipe "${recipe.name}" references non-public ${component}`);
-      }
-    }
-  }
-}
-
-function buildModel(): SkillModel {
-  const publicComponents = readComponentManifest(packageRoot);
-  const seed = JSON.parse(readText(seedPath)) as SkillSeed;
-  validateSeed(seed, publicComponents);
-
   const checker = createChecker(resolve(packageRoot, "tsconfig.check.json"), { schema: true });
+  const sharedTypes = definitionsIn(componentsRoot);
 
-  const components = publicComponents
-    .map((component): ComponentModel => {
-      const storySource = readTextIfPresent(
+  return {
+    ...catalog,
+    packageName: packageManifest.name,
+    components: components.map((component) => {
+      const guide = { publicTypes: [], apiCaveats: [], commonMistakes: [], ...component };
+      const storySource = readText(
         resolve(storiesRoot, component.category, `${component.source}.story.vue`),
       );
-      const componentSeed = seed.components[component.name];
       const api = checker.getComponentMeta(
         resolve(componentsRoot, component.source, `${component.source}.vue`),
       );
       if (!api.type) {
         throw new Error(`No public component metadata for ${component.name}`);
       }
-      const definitions = new Map(
-        readdirSync(resolve(componentsRoot, component.source))
-          .filter((file) => file.endsWith(".ts"))
-          .flatMap((file) => [
-            ...typeDeclarations(readText(resolve(componentsRoot, component.source, file)), file),
-          ]),
-      );
+      const definitions = new Map([
+        ...sharedTypes,
+        ...definitionsIn(resolve(componentsRoot, component.source)),
+      ]);
 
-      for (const name of componentSeed.publicTypes ?? []) {
+      for (const name of guide.publicTypes) {
         if (!definitions.has(name))
           throw new Error(`Missing public type ${component.name}.${name}`);
       }
 
       return {
-        ...component,
-        ...componentSeed,
+        ...guide,
         api,
         typeDefinitions: referencedTypeDeclarations(
           [
-            ...(componentSeed.publicTypes ?? []),
+            ...guide.publicTypes,
             ...api.props.filter((prop) => !prop.global).map(propType),
             ...api.events.map((event) => event.type),
             ...api.slots.map((slot) => slot.type),
@@ -215,27 +106,17 @@ function buildModel(): SkillModel {
           definitions,
         ),
         storyVariants: extractStoryVariants(storySource),
-        publicTypes: componentSeed.publicTypes ?? [],
-        apiCaveats: componentSeed.apiCaveats ?? [],
-        commonMistakes: componentSeed.commonMistakes ?? [],
       };
-    })
-    .sort((left, right) => left.name.localeCompare(right.name));
-
-  return {
-    packageName: packageManifest.name,
-    packageVersion: packageManifest.version,
-    skill: seed.skill,
-    components,
-    recipes: seed.recipes.map((recipe) => ({
-      ...recipe,
-      example: recipe.exampleFile
-        ? readText(resolve(storiesRoot, "recipes", recipe.exampleFile))
-        : undefined,
-    })),
-    integration: seed.integration,
-    styling: seed.styling,
-    commonMistakes: seed.commonMistakes,
+    }),
+    recipes: catalog.recipes.map((recipe) => {
+      const { exampleFile } = recipe;
+      if (exampleFile && !/^[A-Z][A-Za-z0-9]*\.vue$/.test(exampleFile))
+        throw new Error(`Invalid recipe source: ${exampleFile}`);
+      return {
+        ...recipe,
+        example: exampleFile && readText(resolve(storiesRoot, "recipes", exampleFile)),
+      };
+    }),
   };
 }
 
@@ -538,33 +419,14 @@ function buildOutputs(model: SkillModel): Map<string, string> {
   );
 }
 
-function listOutputFiles(root: string): string[] {
-  if (!existsSync(root)) return [];
-
-  return readdirSync(root, { withFileTypes: true })
-    .flatMap((entry) => {
-      const path = resolve(root, entry.name);
-      return entry.isDirectory()
-        ? listOutputFiles(path)
-        : [relative(outputRoot, path).split("\\").join("/")];
-    })
-    .sort();
-}
-
 function checkOutputs(outputs: Map<string, string>): void {
-  const expectedPaths = [...outputs.keys()].sort();
-  const actualPaths = listOutputFiles(outputRoot);
-  const pathDrift = [
-    ...expectedPaths.filter((path) => !actualPaths.includes(path)).map((path) => `missing ${path}`),
-    ...actualPaths
-      .filter((path) => !expectedPaths.includes(path))
-      .map((path) => `unexpected ${path}`),
-  ];
-  const contentDrift = expectedPaths
-    .filter((path) => existsSync(resolve(outputRoot, path)))
-    .filter((path) => readText(resolve(outputRoot, path)) !== outputs.get(path))
-    .map((path) => `stale ${path}`);
-  const drift = [...pathDrift, ...contentDrift];
+  const actual = new Set(existsSync(outputRoot) ? relativeFiles(outputRoot) : []);
+  const drift: string[] = [];
+  for (const [path, content] of outputs) {
+    if (!actual.delete(path)) drift.push(`missing ${path}`);
+    else if (readText(resolve(outputRoot, path)) !== content) drift.push(`stale ${path}`);
+  }
+  for (const path of actual) drift.push(`unexpected ${path}`);
 
   if (drift.length > 0) {
     throw new Error(
@@ -594,6 +456,7 @@ try {
     if (JSON.stringify(packagedFiles) !== JSON.stringify(designFiles)) {
       throw new Error("Packaged design document file set is stale");
     }
+    checkOutputs(outputs);
     for (const file of designFiles) {
       const target = resolve(packageRoot, file);
       if (
@@ -603,6 +466,7 @@ try {
         throw new Error(`Packaged design document is stale: ${file}`);
       }
     }
+    process.stdout.write(`Generated ${model.packageName}#${model.skill.name} skill is current.\n`);
   } else {
     rmSync(resolve(packageRoot, "docs/design"), { recursive: true, force: true });
     for (const file of designFiles) {
@@ -610,12 +474,6 @@ try {
       mkdirSync(dirname(target), { recursive: true });
       copyFileSync(resolve(repositoryRoot, file), target);
     }
-  }
-
-  if (checkMode) {
-    checkOutputs(outputs);
-    process.stdout.write(`Generated ${model.packageName}#${model.skill.name} skill is current.\n`);
-  } else {
     writeOutputs(outputs);
     process.stdout.write(
       `Generated ${outputs.size} files for ${model.packageName}#${model.skill.name}.\n`,

@@ -40,7 +40,7 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
 
   function fit() {
     setView(fitScale.value, 0, 0);
-    if (pointers.size) beginGesture();
+    if (pointers.size) updateGesture();
   }
 
   function zoomTo(nextScale: number, point = { x: size.width / 2, y: size.height / 2 }) {
@@ -52,7 +52,7 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
       point.x - (point.x - position.x) * ratio,
       point.y - (point.y - position.y) * ratio,
     );
-    if (pointers.size) beginGesture();
+    if (pointers.size) updateGesture();
   }
 
   function releasePointers() {
@@ -113,7 +113,7 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
-  function beginGesture() {
+  function updateGesture(previous?: typeof gesture) {
     const [first, second] = [...pointers.values()];
     dragging.value = !!first;
     if (!first) {
@@ -121,13 +121,29 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
       return;
     }
     const center = second ? { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 } : first;
+    const span = second ? distance(first, second) : 0;
+    if (previous) {
+      travel += distance(center, previous.center);
+      if (second || travel > 3) {
+        moved = true;
+        lastTap = undefined;
+      }
+      const nextScale = second
+        ? clamp((previous.scale * span) / previous.distance, fitScale.value, MAX_SCALE)
+        : previous.scale;
+      setView(
+        nextScale,
+        center.x - previous.imagePoint.x * nextScale,
+        center.y - previous.imagePoint.y * nextScale,
+      );
+    }
     gesture = {
       center,
       imagePoint: {
         x: (center.x - position.x) / scale.value,
         y: (center.y - position.y) / scale.value,
       },
-      distance: second ? Math.max(1, distance(first, second)) : 1,
+      distance: Math.max(1, span),
       scale: scale.value,
     };
   }
@@ -146,32 +162,13 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
     }
     pointers.set(event.pointerId, pointInView(event));
     viewport.value?.setPointerCapture(event.pointerId);
-    beginGesture();
+    updateGesture();
   }
 
   function pointerMove(event: PointerEvent) {
     if (!pointers.has(event.pointerId) || !gesture) return;
     pointers.set(event.pointerId, pointInView(event));
-    const [first, second] = [...pointers.values()];
-    const center = second ? { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 } : first;
-    travel += distance(center, gesture.center);
-    if (second || travel > 3) {
-      moved = true;
-      lastTap = undefined;
-    }
-    const nextScale = second
-      ? clamp(
-          (gesture.scale * distance(first, second)) / gesture.distance,
-          fitScale.value,
-          MAX_SCALE,
-        )
-      : gesture.scale;
-    setView(
-      nextScale,
-      center.x - gesture.imagePoint.x * nextScale,
-      center.y - gesture.imagePoint.y * nextScale,
-    );
-    beginGesture();
+    updateGesture(gesture);
   }
 
   function toggleZoom(point: Point) {
@@ -204,7 +201,7 @@ export function useImageView(viewport: Ref<HTMLElement | undefined>) {
     pointers.delete(event.pointerId);
     if (viewport.value?.hasPointerCapture(event.pointerId))
       viewport.value.releasePointerCapture(event.pointerId);
-    beginGesture();
+    updateGesture();
   }
 
   function wheel(event: WheelEvent) {
