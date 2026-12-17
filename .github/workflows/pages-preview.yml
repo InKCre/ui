@@ -61,6 +61,12 @@ jobs:
               candidate.head.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`
             )
             if (!pull) {
+              if (pulls.data.some((p) => p.head.ref === run.head_branch &&
+                  p.head.repo?.full_name === run.head_repository.full_name &&
+                  p.base.ref === 'main' && (p.state === 'closed' || p.head.sha !== run.head_sha))) {
+                core.notice('The pull request closed or moved to another commit.')
+                return
+              }
               core.setFailed('Run is not the exact head of an eligible internal pull request.')
               return
             }
@@ -69,15 +75,52 @@ jobs:
             core.setOutput('head_sha', run.head_sha)
             core.setOutput('pull_number', String(pull.number))
 
+  build:
+    needs: identity
+    if: needs.identity.outputs.pull_number != ''
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact pull-request head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.identity.outputs.head_sha }}
+          persist-credentials: false
+
+      - name: Install the pinned pnpm release
+        uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
+        with:
+          version: 11.17.0
+
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.22.3
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm story
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: histoire-${{ needs.identity.outputs.head_sha }}
+          path: packages/web/.histoire/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 1
+
   deploy:
     name: ui-web preview
-    needs: identity
+    needs: [identity, build]
     concurrency:
       group: ui-web-preview-${{ needs.identity.outputs.pull_number }}
-      cancel-in-progress: true
+      queue: max
     permissions:
       contents: read
       deployments: write
+      pull-requests: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -91,13 +134,6 @@ jobs:
           path: controller
           persist-credentials: false
 
-      - name: Checkout the exact pull-request head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ needs.identity.outputs.head_sha }}
-          path: candidate
-          persist-credentials: false
-
       - name: Install the pinned pnpm release
         uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271
         with:
@@ -108,19 +144,43 @@ jobs:
         with:
           node-version: 22.22.3
           cache: pnpm
-          cache-dependency-path: |
-            candidate/pnpm-lock.yaml
-            controller/pnpm-lock.yaml
+          cache-dependency-path: controller/pnpm-lock.yaml
 
-      - name: Install the candidate and trusted delivery toolchains
-        run: |
-          pnpm --dir candidate install --frozen-lockfile
-          pnpm --dir controller install --frozen-lockfile
+      - name: Install the trusted delivery toolchain
+        run: pnpm --dir controller install --frozen-lockfile
 
-      - name: Build the exact-head Histoire preview
-        run: pnpm --dir candidate story
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: histoire-${{ needs.identity.outputs.head_sha }}
+          path: site
+
+      - name: Verify static files and the current PR before updating its alias
+        id: current
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        env:
+          PREVIEW_NUMBER: ${{ needs.identity.outputs.pull_number }}
+          PREVIEW_HEAD: ${{ needs.identity.outputs.head_sha }}
+        with:
+          script: |
+            const fs = require('node:fs')
+            const files = fs.readdirSync('site', { recursive: true, withFileTypes: true })
+            if (!fs.statSync('site/index.html').isFile() ||
+                files.some((f) => f.name === '_worker.js' || !(f.isFile() || f.isDirectory()))) {
+              throw new Error('Only static Histoire files can be delivered.')
+            }
+            const { data: pr } = await github.rest.pulls.get({
+              ...context.repo, pull_number: Number(process.env.PREVIEW_NUMBER)
+            })
+            const repo = process.env.GITHUB_REPOSITORY
+            if (pr.base.ref !== 'main' || pr.base.repo.full_name !== repo || pr.head.repo?.full_name !== repo) {
+              throw new Error('Unexpected preview repository or target.')
+            }
+            const current = pr.state === 'open' && pr.head.sha === process.env.PREVIEW_HEAD
+            if (!current) core.notice('The pull request closed or moved to another commit.')
+            core.setOutput('ready', String(current))
 
       - name: Deploy the exact-head Histoire preview
+        if: steps.current.outputs.ready == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -128,13 +188,14 @@ jobs:
           PREVIEW_HEAD_SHA: ${{ needs.identity.outputs.head_sha }}
         run: >-
           pnpm --dir controller exec wrangler pages deploy
-          "$GITHUB_WORKSPACE/candidate/packages/web/.histoire/dist"
+          "$GITHUB_WORKSPACE/site"
           --project-name="${{ vars.CLOUDFLARE_PAGES_PROJECT }}"
           --branch="$PREVIEW_BRANCH"
           --commit-hash="$PREVIEW_HEAD_SHA"
           --commit-dirty=false
 
       - name: Smoke-test the stable pull-request preview
+        if: steps.current.outputs.ready == 'true'
         env:
           INKCRE_PAGES_MODE: preview
           INKCRE_PAGES_URL: https://${{ needs.identity.outputs.branch }}.design-dd4.pages.dev
