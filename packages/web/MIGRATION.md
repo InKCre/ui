@@ -4,7 +4,9 @@
 
 ## 下一版本
 
-<!-- migration-base: 2.7.0 -->
+<!-- migration-base: 2.7.1 -->
+
+## 2.7.1
 
 核对 `editable=false` 的密码显隐需求。默认模式沿用默认开启的显隐按钮，如不需要该按钮请显式设置 `showPasswordToggle=false`。这些字段仍不随表单提交。内联密码的默认预览已遮蔽，自定义插槽仍需自行处理。
 
