@@ -1,24 +1,17 @@
-# ![InKCre UI](.github/banner.svg)
+# InKCre UI
 
-[English](README.md) · **简体中文**　 [![GitHub Actions](https://github.com/InKCre/ui/actions/workflows/ci.yml/badge.svg)](https://github.com/InKCre/ui/actions/workflows/ci.yml)
+[English](README.md) · **简体中文**
 
-**为 [InKCre](https://github.com/InKCre) 开发应用或扩展时，可以复用 [Web 应用](https://github.com/InKCre/impl-ts)的 Vue 组件。** 这里也维护设计令牌和品牌素材。
+**InKCre 各个应用用到的 Vue 3 组件、样式和标志。**
 
-[浏览组件](https://design.inkcre.dev/) · [使用 `@inkcre/ui-web`](packages/web/README.md) · [参与开发](CONTRIBUTING.md)
+在[在线目录](https://design.inkcre.dev)里可以看到每个组件，[设计说明](DESIGN.md)讲了颜色、字体、间距和交互为什么这样定。
 
-## 从哪里开始
+这些组件是为 [InKCre](https://github.com/InKCre) 做的，它是一个自己部署的资料库，用来搜索你存过的东西。组件以满足它的[网页应用和浏览器扩展](https://github.com/InKCre/impl-ts/blob/main/README.zh-CN.md)为准，并不打算做成通用组件库。
 
-- **要做一个界面？** 先从组件目录看实际交互，再查[组件用法](packages/web/skills/ui-web/SKILL.md)和[包安装指引](CONTRIBUTING.md#public-package-delivery)。
-- **调整跨应用共用的颜色、字号或间距？** 先读[设计原则](DESIGN.md)和[设计令牌](tokens/tokens.md)。
-- **使用标志？** 根据实际显示尺寸和背景[选取素材](assets/logo/README.zh-CN.md)。
+## 使用
 
-<details>
-<summary>查看官方标志的四种配色和尺寸示例</summary>
+包名是 `@inkcre/ui-web`，发布在 GitHub Packages，npm 上没有，所以安装时需要一个能读取包的 GitHub 令牌。详见[包的交付方式](CONTRIBUTING.md#public-package-delivery)。
 
-![InKCre 标志在不同背景和尺寸下的效果](assets/logo/InKCre-logo-pack-preview.png)
+包里附带与所装版本一致的[编码助手使用说明](packages/web/skills/ui-web/SKILL.md)。仓库里还有一个提供 InKCre 标志的 Swift 包。
 
-</details>
-
-## 参与开发
-
-按[贡献指南](CONTRIBUTING.md)在仓库根目录运行 `pnpm install --frozen-lockfile` 安装依赖。用 `pnpm story:dev` 预览组件，提交前运行 `pnpm check`。
+[Web 包](packages/web/README.md) · [升级说明](packages/web/MIGRATION.md) · [参与贡献](CONTRIBUTING.md)
